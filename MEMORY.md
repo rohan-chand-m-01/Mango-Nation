@@ -102,6 +102,8 @@ The local-only `scripts/local-visitor-load.mjs` benchmark ran a 10-second ramp a
 
 Typecheck, lint, production build and the order-weight and delivery-settings tests passed.
 
+**Account header spacing on 18 December 2026.** The account and workspace header now separates the identity from navigation and sign-out controls. On narrow screens the controls wrap below the identity. Lint and production build passed.
+
 ## Delivery sequence and acceptance criteria
 
 1. **Baseline and environments.** Make a clean install reproducible and run typecheck, lint, unit tests, SQL checks, browser smoke tests and a production build. Establish a Vercel staging environment with isolated Supabase data, email and Storage settings, test integrations and redacted logs. Track migrations in Git and verify a fresh migration plus an upgrade from `001`–`004`. Configure production separately with dedicated secrets and restrict staging access and indexing. [Supabase production checklist](https://supabase.com/docs/guides/deployment/going-into-prod)
