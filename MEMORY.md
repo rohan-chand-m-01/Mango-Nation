@@ -14,9 +14,11 @@
 
 The starting checkout at `93f2dfa` already has a catalog, account and admin screens, email OTP sign-in code, cart and order flows, a local SQLite sandbox, Razorpay order and webhook code, and Supabase migrations `001`–`004`. Admin workflows already cover catalog data, photos, pack prices, coupons, inventory and manual fulfilment. It also has order metrics, PIN-prefix delivery rules, a tracking timeline, a sitemap and robots rules.
 
-The app still needs carrier-backed serviceability and tracking, catalog-level sale pricing, visitor and checkout analytics, and confirmation of hosted Auth, Storage, payment, and fulfilment behavior. The existing checkout accepts a syntactically valid PIN when its prefix list is empty. Fail closed for production checkout until coverage is configured. Review sample photos, product claims, inventory, contact details and policy content with the client before publication. `npm ci` with npm 11.6.2 failed on dependency and lockfile consistency at the starting checkout. Restore a reproducible default install and confirm it in CI during Phase 1.
+The app still needs carrier-backed serviceability and tracking, catalog-level sale pricing, visitor and checkout analytics, and confirmation of hosted Auth, Storage, payment, and fulfilment behavior. The existing checkout accepts a syntactically valid PIN when its prefix list is empty. Fail closed for production checkout until coverage is configured. Review sample photos, product claims, inventory, contact details and policy content with the client before publication.
 
-On 18 December 2026, the local compatibility install (`npm ci --legacy-peer-deps`) succeeded. Typecheck, lint, all 10 automated tests and the production build passed on Node.js 24.11.1. Hosted integrations, physical delivery, live deployment, load testing, the launch security review and the final SEO checks remain pending.
+**Phase 1 local baseline verified on 18 December 2026.** Repaired the Ajv dependency entries and preserved Tailwind's bundled WASM dependencies in `package-lock.json`. The 23 direct dependency versions are unchanged. Plain `npm ci` passed on Windows with Node.js 24.11.1 and npm 11.6.2, and the npm audit printed zero vulnerabilities. A Linux x64/glibc install dry run also passed.
+
+Typecheck, lint, all 10 automated tests and the production build passed after the clean install. The local SQL test applied migrations `001`–`004` and the seed in PGlite 0.6.3, then verified seller isolation and admin restrictions. The Edge smoke test passed at six viewport widths and verified cart persistence, checkout validation, simulated payment decline and a successful sandbox receipt. CI and hosted staging verification remain pending.
 
 ## Delivery sequence and acceptance criteria
 
@@ -32,11 +34,12 @@ On 18 December 2026, the local compatibility install (`npm ci --legacy-peer-deps
 
 | Input | Needed for |
 | --- | --- |
-| Client-selected Supabase project and staging setup, plus a client-controlled Vercel project | Hosted integration tests and deployments. The Supabase plugin is installed. Project access is pending. |
-| Razorpay test and live merchant accounts, webhook access, and refund permissions | Payment verification and rollout. Keep live credentials in the deployment environment. |
+| Client-selected Supabase and Vercel staging projects | Both plugins responded on 18 December 2026. The Supabase account returned no Mango Nation project, and the connected Vercel team returned no project matching Mango Nation or the delivery repository. Confirm the intended projects before hosted setup. |
+| Razorpay Test Mode key ID, API key secret and webhook signing secret | Payment verification on the Vercel staging HTTPS URL. Use separate Live Mode credentials after merchant activation and website verification at launch. Store secrets in the corresponding Vercel environment. |
 | Carrier or aggregator account, pickup PIN, packing and dispatch limits, shipping fees, coverage and delivery windows | Accurate shipping quotes and fulfilment. Confirm supported PINs before accepting payment. |
 | Approved inventory, pack sizes, regular and sale prices, photographs, tax and invoice requirements, support details and policies | Accurate listings, receipts and customer commitments. Keep COD disabled unless approved. |
-| Exact `.in` domain, DNS access, and analytics and consent decisions | Launch, usage reports and search indexing. |
+| Exact `.in` domain and DNS access | Defer to the final production release and SEO phase. Use the Vercel staging URL for integration work. |
+| Analytics and consent decisions | Usage reports. |
 
 ## Local Git exclusions
 
