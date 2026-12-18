@@ -37,7 +37,8 @@ export async function getIdentity() {
   if (!db) return null;
   const { data: { user } } = await db.auth.getUser();
   if (!user) return null;
+  const { data: assurance } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
   const { data, error } = await db.from("roles").select("role").eq("user_id", user.id);
   if (error) throw new Error("Unable to read account permissions.");
-  return { id: user.id, email: user.email || "", roles: (data ?? []).map((r) => String(r.role)) };
+  return { id: user.id, email: user.email || "", roles: (data ?? []).map((r) => String(r.role)), aal: assurance?.currentLevel ?? null };
 }

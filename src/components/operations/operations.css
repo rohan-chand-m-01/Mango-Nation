@@ -9,3 +9,6 @@
 .ops-analytics-metrics dd{margin:0;color:#173d29;font-weight:700;font-size:1.55rem;font-variant-numeric:tabular-nums}
 .ops-analytics table{margin-top:.45rem}
 .ops-analytics td,.ops-analytics th{border-bottom:1px solid #e5e1d3}
+.ops-mfa-enrolment{display:grid;justify-items:start;gap:.6rem;margin-block:1rem}
+.ops-mfa-qr{width:min(220px,100%);height:auto;background:white;border:1px solid #dbd8c6;padding:.5rem}
+.ops-mfa-secret{display:block;max-width:100%;overflow-wrap:anywhere;padding:.6rem;background:#f2f0e3;font-size:.95rem;letter-spacing:.08em;user-select:all}

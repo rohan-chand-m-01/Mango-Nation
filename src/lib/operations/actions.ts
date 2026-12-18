@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { pinSchema } from "@/lib/commerce/validation";
 import { getIdentity,serviceClient,sessionClient } from "./auth";
-import { canAccess } from "./access";
+import { canAccess,requiresAdminMfa } from "./access";
 import { ApiError } from "./persistence";
 import { resources } from "./resources";
 import { address,deliverySchema,field,listing,phone,profile } from "./validation";
@@ -10,6 +10,7 @@ import { storefrontSchema } from "./settings";
 export async function authorize(area:"account"|"seller"|"admin"){
  const user=await getIdentity(),db=await sessionClient();
  if(!user||!db)throw new ApiError(401,"Sign in to continue.");
+ if(area==="admin"&&requiresAdminMfa(user.roles,user.aal))throw new ApiError(403,"Complete administrator two-step verification to continue.");
  if(!canAccess(area,user.roles))throw new ApiError(403,"This workspace requires an authorised account.");
  return {user,db};
 }
