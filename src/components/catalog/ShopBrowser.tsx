@@ -12,12 +12,13 @@ function parseFilters(query: URLSearchParams): CatalogFilter {
     [key,key === 'available' ? query.get(key) === '1' : query.get(key) ?? defaultFilter[key as keyof CatalogFilter]])) as unknown as CatalogFilter;
 }
 
-export function ShopBrowser({products, initialQuery}: {products: Product[]; initialQuery: string}) {
-  const [filters,setFilters] = useState<CatalogFilter>(() => parseFilters(new URLSearchParams(initialQuery)));
+export function ShopBrowser({products}: {products: Product[]}) {
+  const [filters,setFilters] = useState<CatalogFilter>(defaultFilter);
   const [limit,setLimit] = useState(6);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const onPop = () => {setFilters(parseFilters(new URLSearchParams(window.location.search)));setLimit(6);};
+    onPop();
     window.addEventListener('popstate',onPop);
     return () => window.removeEventListener('popstate',onPop);
   }, []);
