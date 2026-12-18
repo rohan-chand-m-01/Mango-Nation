@@ -7,6 +7,7 @@ export interface Variant {
   weightGrams: number;
   label: string;
   pricePaise: number;
+  regularPricePaise?: number | null;
   stock: number;
 }
 

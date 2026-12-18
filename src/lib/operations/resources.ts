@@ -7,7 +7,7 @@ export const resources:Record<string,Resource>={
  orders:{label:"Orders",columns:["id","email","status","total_paise","payment_method","shipping_address","created_at"],search:"email",filter:"status",statuses:["awaiting_payment","confirmed","packed","shipped","delivered","cancelled","expired","payment_review"]},
  profiles:{label:"Customers",columns:["id","name","email","phone","created_at"],search:"email",edit:["name","phone"]},
  products:{label:"Products",columns:["id",...productFields],search:"name",filter:"status",statuses:["draft","pending","published","rejected"],edit:productFields,create:true,remove:true},
- product_variants:{label:"Pack sizes",columns:["id","label","product_id","weight_grams","price_paise"],search:"label",edit:["label","product_id","weight_grams","price_paise"],create:true,remove:true},
+ product_variants:{label:"Pack sizes",columns:["id","label","product_id","weight_grams","price_paise","regular_price_paise"],search:"label",edit:["label","product_id","weight_grams","price_paise","regular_price_paise"],create:true,remove:true},
  product_images:{label:"Product photographs",columns:["id","alt","product_id","url","sort_order"],search:"alt",edit:["product_id","url","alt","sort_order"],create:true,remove:true},
  inventory:{label:"Inventory",columns:["variant_id","stock"],primary:"variant_id"},
  mango_varieties:{label:"Mango varieties",columns:["id","name"],search:"name",edit:["name"],create:true,remove:true},

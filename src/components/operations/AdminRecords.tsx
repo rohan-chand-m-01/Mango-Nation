@@ -6,7 +6,7 @@ import { resources,friendly } from "@/lib/operations/resources";
 import { DeskForm,perform,type DeskField,type Item } from "./DeskForm";
 import PhotoUpload from "./PhotoUpload";
 
-const numeric=["price_paise","weight_grams","sort_order","sweetness","tanginess","percent_off","min_subtotal_paise"];
+const numeric=["weight_grams","sort_order","sweetness","tanginess","percent_off","min_subtotal_paise"];
 const choices:Record<string,string[]>={fiber:["Smooth","Light fibre","Fibrous"],texture:["Creamy","Firm","Juicy"]};
 function editFields(table:string):DeskField[] {
  const def=resources[table];
@@ -14,6 +14,8 @@ function editFields(table:string):DeskField[] {
   if(name==="value")return {name,type:"json",label:"Configuration values (JSON)"};
   if(name==="status"||choices[name])return {name,type:"select",options:choices[name]||def.statuses};
   if(["featured","active","approved"].includes(name))return {name,type:"check"};
+  if(name==="price_paise")return {name,type:"number",label:"Selling price (paise)"};
+  if(name==="regular_price_paise")return {name,type:"number",label:"Regular price before discount (paise)",optional:true};
   if(numeric.includes(name))return {name,type:"number"};
   if(name==="season_months")return {name,type:"months",label:"Harvest months (comma-separated numbers)"};
   if(name==="uses")return {name,type:"multi",label:"Uses · Eating fresh, Shakes, Desserts, Pickles, Gifting (comma-separated)"};

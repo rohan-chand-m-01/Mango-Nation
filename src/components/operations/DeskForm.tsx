@@ -16,7 +16,7 @@ export function DeskForm({area,action,fields,initial={},base={},submit="Save cha
  for(const f of fields){
  const v=String(fd.get(f.name)??"");
  values[f.name]=f.type==="check"?fd.has(f.name):f.type==="number"?Number(v):f.type==="json"?JSON.parse(v):f.type==="multi"?v.split(",").map(s=>s.trim()).filter(Boolean):f.type==="months"?v.split(",").map(Number):v.trim();
- if(f.optional&&v===""&&["expires_at","category_id"].includes(f.name))values[f.name]=null;
+ if(f.optional&&v===""&&(f.type==="number"||["expires_at","category_id"].includes(f.name)))values[f.name]=null;
  }
  await perform(area,action,area==="admin"&&["edit","create"].includes(action)?{...base,values}:{...base,...values},resource);
  setNotice("Saved.");if(!Object.keys(initial).length)form.reset();onSaved?.();router.refresh();

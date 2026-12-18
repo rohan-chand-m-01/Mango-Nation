@@ -5,7 +5,8 @@ import { Heart, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useBag } from '@/lib/commerce/bag';
 import type { Product, Variant } from '@/lib/catalog/types';
-import { firstVariant, money } from '@/lib/catalog/query';
+import { firstVariant } from '@/lib/catalog/query';
+import { VariantPrice } from './VariantPrice';
 import styles from './catalog.module.css';
 
 export function bagLine(product: Product, v: Variant) {
@@ -30,7 +31,7 @@ export function ProductCard({product, preferredWeight}: {product: Product; prefe
     <h3><Link href={'/shop/' + product.slug}>{product.name}</Link></h3>
     <p className={styles.flavor}>{product.flavor}</p>
     <div className={styles.cardOrder}>
-      <div><strong>{v ? money(v.pricePaise) : 'Unavailable'}</strong>{v && <select aria-label={product.name + ' pack weight'} value={v.id} onChange={(e) => setSelected(e.target.value)}>
+      <div><VariantPrice variant={v}/>{v && <select aria-label={product.name + ' pack weight'} value={v.id} onChange={(e) => setSelected(e.target.value)}>
         {product.variants.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
       </select>}</div>
       <button type="button" className={styles.cardAdd} aria-label={'Add ' + product.name + ' to bag'} disabled={!v || v.stock < 1} onClick={() => v && add(bagLine(product,v))}><Plus size={18}/></button>
