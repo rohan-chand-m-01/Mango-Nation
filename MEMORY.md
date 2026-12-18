@@ -24,7 +24,7 @@ Typecheck, lint, all 10 automated tests and the production build passed after th
 
 **Staging payment and access checks on 18 December 2026.** Supabase recorded one confirmed Razorpay Test Mode order with one captured payment and matching order and payment amounts. The app rejected an unsigned webhook request. Check the Razorpay dashboard for successful signed webhook delivery. All 27 application tables have RLS enabled. The anonymous database role could read eight catalog items and zero orders or payments. Hosted migration `20261218023630` removed anonymous execution of `is_admin()` and `is_seller(uuid)` while preserving signed-in access. The isolated SQL test reproduced hosted default grants and verified the migration. Hosted Storage uploads and the broader security review remain pending.
 
-The staging `/account` and `/admin` pages render the existing Supabase email OTP login. Staging has no registered users or administrators. Verify the Email provider, OTP template and email delivery before provisioning the first approved administrator. Supabase Auth is the current implementation. A Clerk switch would require a separate decision and changes to user IDs, profile provisioning and database authorization. [Clerk Supabase integration](https://clerk.com/docs/guides/development/integrations/databases/supabase)
+**Staging sign-in setup on 18 December 2026.** Confirmed Supabase email OTP for staging. Assigned the first staging admin role to the approved account after checking its confirmed email. Verified the admin policy, profile, and dashboard data access under the account's authenticated database role. Staging accepted a test sign-in email request. Email receipt, the numeric-code template, and a completed browser sign-in are pending verification. The first staging admin can be replaced when the client domain and customer email sender are configured.
 
 ## Delivery sequence and acceptance criteria
 
@@ -41,7 +41,7 @@ The staging `/account` and `/admin` pages render the existing Supabase email OTP
 | Input | Needed for |
 | --- | --- |
 | Razorpay webhook delivery verification and separate Live Mode credentials | Confirm signed Test Mode webhook delivery. Configure dedicated live credentials after merchant activation and website verification at launch. Store secrets in the corresponding Vercel environment. |
-| Approved staging administrator email and customer email sender | Verify email OTP and provision the initial admin. Configure custom SMTP for customer-facing sign-in. |
+| Customer email sender | Confirm staging OTP delivery and configure custom SMTP for customer-facing sign-in. |
 | Isolated production Supabase and Vercel configuration | Final launch with approved catalog data and dedicated live credentials. The linked Vercel and Supabase projects currently serve staging with demo data. |
 | Carrier or aggregator account, pickup PIN, packing and dispatch limits, shipping fees, coverage and delivery windows | Accurate shipping quotes and fulfilment. Confirm supported PINs before accepting payment. |
 | Approved inventory, pack sizes, regular and sale prices, photographs, tax and invoice requirements, support details and policies | Accurate listings, receipts and customer commitments. Keep COD disabled unless approved. |
