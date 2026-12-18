@@ -1,5 +1,6 @@
 import 'server-only';
 import { cache } from 'react';
+import { unstable_cache } from 'next/cache';
 import { createClient } from '@supabase/supabase-js';
 import { developmentProducts } from './seed';
 import type { Fiber, IntendedUse, Product, ProductReview, Texture } from './types';
@@ -37,9 +38,8 @@ function adapt(p: CatalogRow): Product {
 
 const selection = 'id,slug,name,origin,region,flavor,description,sweetness,tanginess,fiber,texture,uses,season_months,featured,storage,ripening,mango_varieties(name),product_images(url,sort_order),product_variants(id,weight_grams,label,price_paise,regular_price_paise,inventory(stock))';
 
-export const getBaseProducts = cache(async (): Promise<Product[]> => {
-  const db = catalogClient();
-  if (!db) return developmentProducts;
+async function readPublishedProducts(url: string, key: string): Promise<Product[]> {
+  const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
   const products: Product[] = [];
   // PostgREST caps a single response. Keep all pages available to discovery and the sitemap.
   const pageSize = 200;
@@ -50,11 +50,29 @@ export const getBaseProducts = cache(async (): Promise<Product[]> => {
     products.push(...(data as unknown as CatalogRow[]).map(adapt));
     if (data.length < pageSize) return products;
   }
+}
+
+// The short shared cache keeps public browsing off the database hot path. The
+// checkout quote path below deliberately uses getBaseProducts() instead.
+const readCachedPublishedProducts = unstable_cache(readPublishedProducts, ['published-catalog-v1'], {
+  revalidate: 30,
+  tags: ['catalog'],
+});
+
+export const getBaseProducts = cache(async (): Promise<Product[]> => {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url && !key) return developmentProducts;
+  if (!url || !key) throw new Error('Complete the public Supabase URL and key configuration.');
+  return readPublishedProducts(url, key);
 });
 
 export const getProducts = cache(async (): Promise<Product[]> => {
-  const products = await getBaseProducts();
-  if (process.env.NEXT_PUBLIC_SUPABASE_URL) return products;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (url && key) return readCachedPublishedProducts(url, key);
+  if (url || key) throw new Error('Complete the public Supabase URL and key configuration.');
+  const products = developmentProducts;
   const {getSandboxSold} = await import('@/lib/commerce/sandbox');
   const sold = getSandboxSold();
   return products.map((p) => ({...p, variants:p.variants.map((v) => ({
@@ -63,11 +81,7 @@ export const getProducts = cache(async (): Promise<Product[]> => {
 });
 
 export const getProduct = cache(async (slug: string): Promise<Product | undefined> => {
-  const db = catalogClient();
-  if (!db) return (await getProducts()).find((p) => p.slug === slug);
-  const { data, error } = await db.from('products').select(selection).eq('slug',slug).eq('status','published').maybeSingle();
-  if (error) throw new Error('This mango could not be loaded.');
-  return data ? adapt(data as unknown as CatalogRow) : undefined;
+  return (await getProducts()).find((p) => p.slug === slug);
 });
 
 export async function getReviews(productId: string): Promise<ProductReview[]> {

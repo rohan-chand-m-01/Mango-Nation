@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache";
 import { authorize,mutateAccount,mutateAdmin,mutateSeller } from "@/lib/operations/actions";
 import { checkOrigin,failure,readJson,reply } from "@/lib/operations/http";
 import { ApiError,limit } from "@/lib/operations/persistence";
@@ -7,6 +8,7 @@ export async function POST(request:Request){
  try{checkOrigin(request);const raw=await readJson(request),{area,action,args,resource}=z.object({area:z.enum(["admin","seller","account"]),action:z.string(),args:z.record(z.string(),z.unknown()),resource:z.string().optional()}).parse(raw);
  const {user}=await authorize(area);await limit(request,"manage",80,60,user.id);
  const data=area==="admin"?await mutateAdmin(resource||"",action,args):area==="seller"?await mutateSeller(action,args):await mutateAccount(action,args);
+ if(area==="admin"||(area==="seller"&&action==="inventory"))revalidateTag("catalog",{expire:0});
  return reply(data||{ok:true});
  }catch(e){return failure(e);}
 }
