@@ -90,10 +90,18 @@ Create a Supabase project, configure the environment variables, and apply migrat
 4. `supabase/migrations/004_operations_commerce.sql`
 5. `supabase/migrations/20261218023630_restrict_anonymous_role_helpers.sql`
 6. `supabase/migrations/20261218032830_add_variant_regular_price.sql`
+7. `supabase/migrations/20261218055855_preserve_account_roles.sql`
+8. `supabase/migrations/20261218060925_reconcile_razorpay_webhooks.sql`
+9. `supabase/migrations/20261218062816_pin_serviceability_and_tracking.sql`
+10. `supabase/migrations/20261218065207_website_analytics.sql`
+11. `supabase/migrations/20261218074913_phase6_rls_isolation_hardening.sql`
+12. `supabase/migrations/20261218080610_phase6_admin_mfa_enforcement.sql`
 
-Load `supabase/seed/catalog.sql` for the demonstration catalogue. For staging email sign-in, set the Supabase Auth Site URL to `https://mango-nation-staging.vercel.app`, enable the Email provider, and configure custom SMTP. Then put `{{ .Token }}` in the Magic Link or OTP email template so the login form receives a numeric code. The staging Free-plan project uses the default link template until a custom sender is configured. Assign administrator access through a trusted database operator after the designated account verifies its email. Review and approve seller applications before publishing submitted listings. [Supabase email OTP](https://supabase.com/docs/guides/auth/auth-email-passwordless) · [Email template requirements](https://supabase.com/docs/guides/auth/auth-email-templates) · [Custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp)
+Load `supabase/seed/catalog.sql` for the demonstration catalogue. For staging email sign-in, set the Supabase Auth Site URL to `https://mango-nation-staging.vercel.app`, enable the Email provider, and configure custom SMTP. Then put `{{ .Token }}` in the Magic Link or OTP email template so the login form receives a numeric code. The staging Free-plan project uses the default link template until a custom sender is configured. Assign administrator access through a trusted database operator after the designated account verifies its email. Admin access requires a verified TOTP authenticator after email sign-in. Review and approve seller applications before publishing submitted listings. [Supabase email OTP](https://supabase.com/docs/guides/auth/auth-email-passwordless) · [Email template requirements](https://supabase.com/docs/guides/auth/auth-email-templates) · [Custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp)
 
 Product images support Supabase Storage URLs. Private seller documents are validated as PDFs before upload and remain in private storage. Row Level Security scopes customer, seller and administrator data.
+
+Accounts assigned only the `admin` role use the admin workspace. The customer account and checkout pages route those sessions to `/admin`, and the order API rejects purchases from those sessions. A trusted database operator can change roles independently of the sign-in account and order records.
 
 In **Admin → Pack sizes**, enter the price customers pay as the selling price. For a sale, also enter the higher regular price to display it crossed out next to the selling price. All admin price fields use paise. Leave the regular price blank to show a single price.
 
@@ -103,9 +111,21 @@ Sandbox checkout is the default. It stores local simulated receipts, includes a 
 
 Generate the Test Mode key pair under **Account & Settings → API Keys** in the Razorpay dashboard. Set `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` in the Vercel staging environment. Create a Test Mode webhook with a separate signing secret and set its value as `RAZORPAY_WEBHOOK_SECRET` in the same environment. [Razorpay API keys](https://razorpay.com/docs/payments/dashboard/account-settings/api-keys) · [Razorpay webhook setup](https://razorpay.com/docs/webhooks/setup-edit-payments)
 
-Set `COMMERCE_MODE=razorpay` once staging Supabase is configured. Point the `payment.captured` and `order.paid` events to the staging HTTPS URL ending in `/api/commerce/webhook`. Keep secret values in Vercel environment settings. Test successful, failed and repeated callbacks before using a separate Live Mode key pair and webhook secret in production. Complete Razorpay account activation and website verification for Live Mode. [Razorpay Standard Checkout](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps)
+Set `COMMERCE_MODE=razorpay` once staging Supabase is configured. Subscribe the HTTPS `/api/commerce/webhook` URL to `payment.captured`, `payment.failed`, `order.paid`, `refund.created`, `refund.processed`, and `refund.failed`. Keep secret values in Vercel environment settings. Test successful, failed and repeated deliveries before enabling a separate Live Mode key pair and webhook secret in production. Complete Razorpay account activation and website verification for Live Mode. [Razorpay Standard Checkout](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps)
 
-Before accepting real orders, set up delivery fees and PIN coverage, confirm harvest and inventory details with growers, and publish accurate merchant policies, support details and customer consent language. COD remains disabled until enabled in store settings.
+Initiate refunds in the Razorpay Dashboard and review their reconciled state in **Admin → Refunds**. A full processed refund cancels an order in the confirmed or packed stage. Review inventory separately before releasing returned or packed stock for sale. [Razorpay refund events](https://razorpay.com/docs/webhooks/refunds)
+
+In **Admin → Delivery PIN codes**, enter each courier-approved destination PIN and delivery method with its minimum and maximum days from order placement. Include packing time in that window. Checkout checks the selected PIN and method, displays the window and delivery fee, and stores the window on the order. Hosted checkout blocks new orders whenever the PIN and method have no matching entry. Set shipping charges and optional express delivery under **Admin → Store settings**.
+
+Under **Admin → Orders**, mark a confirmed order packed, then shipped with the carrier name and tracking number, then delivered. Customers can see these updates on their private order receipt or in account history. Staff enter updates manually until a courier integration is connected.
+
+Before accepting real orders, confirm that the courier accepts fresh mangoes from the registered pickup location, load its approved coverage, and verify shipping fees and delivery windows for the packed products. Confirm harvest and inventory details with growers and publish approved merchant policies, support details and customer consent language. COD remains disabled until enabled in store settings.
+
+## Website and checkout analytics
+
+Open **Admin → Website and checkout analytics** and select up to 90 calendar days in India Standard Time. Traffic counts visits that choose **Allow analytics**. A visit uses a random identifier stored in the current browser tab and expires after 30 minutes without a recorded event. Product views count toward page views, and checkout starts count once per visit. The footer lets visitors change their preference.
+
+Paid orders count distinct orders with a recorded Razorpay capture, including orders later refunded. A visit converts if a Razorpay capture attributed to that visit is recorded within the same report range. The aggregate report is admin-only. Analytics events contain no contact details, delivery addresses, full URLs or search parameters.
 
 ## Quality checks
 

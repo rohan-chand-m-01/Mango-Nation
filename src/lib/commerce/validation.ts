@@ -36,5 +36,6 @@ export const orderSchema = quoteSchema.extend({
   accessKey: z.uuid(),
   expectedTotal: z.number().int().positive(),
   simulateDecline: z.boolean().optional(),
+  analyticsVisit: z.uuid().optional(),
 });
 export type OrderRequest = z.infer<typeof orderSchema>;

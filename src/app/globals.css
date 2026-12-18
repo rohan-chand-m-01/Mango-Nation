@@ -84,6 +84,12 @@ img{max-width:100%}em{font-weight:400}
 .brand-footer .brand-wordmark{color:#fff5d7;font-size:clamp(2rem,3vw,3.5rem)}.brand-footer .brand-dot{color:#ffc657}.brand-footer .brand-wordmark svg{width:1.25em;height:1.25em}
 .footer-top>div>p{font-size:.85rem;color:#d5ddcc;margin-top:12px}.footer-top>div>h2{font-family:var(--sans);font-weight:700;font-size:.88rem;letter-spacing:0;margin:6px 0 15px}.footer-top>div>a:not(:first-child){display:block;width:fit-content;color:#d7dfce;font-size:.83rem;margin:8px 0}
 .footer-bottom{border-top:1px solid #577052;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:21px 0 25px;color:#d6deca;font-size:.72rem}.footer-bottom nav{display:flex;gap:16px;flex-wrap:wrap}.brand-footer a:hover{text-decoration:underline}
+.analytics-preferences{padding:0;color:inherit;font:inherit;text-decoration:underline}
+.analytics-options{position:fixed;bottom:1rem;right:1rem;z-index:40;width:min(390px,calc(100vw - 2rem));padding:1rem 1.2rem;border:1px solid #d8d4c1;border-radius:6px;background:#fffdf6;color:#183627;box-shadow:0 6px 30px #142b1b25;font-size:.85rem}
+.analytics-options p{margin:.4rem 0 .85rem}
+.analytics-options div{display:flex;flex-wrap:wrap;gap:.5rem}
+.analytics-options div button{border:1px solid #183627;border-radius:4px;padding:.5rem .75rem}
+.analytics-options div button:last-child{background:#183627;color:white}
 .reading{width:min(89%,820px);margin:0 auto;padding:76px 0 96px;min-height:48vh}.reading h1,.story-head h1{font-size:clamp(2.8rem,5.1vw,5.2rem);margin:14px 0 22px}.reading h2{font-size:1.85rem;margin:32px 0 12px}.reading>p,.reading article>p{color:#4a594b;margin:14px 0;line-height:1.8}.reading>a{margin-top:10px}.policy-prose{white-space:pre-line}.story-head{padding:65px 0 38px}.story-head p{max-width:630px;color:#4b5d4c}.story-wide{display:block;width:100%;height:clamp(220px,30vw,500px);object-fit:cover}.story-reading{padding-block:36px 70px}.journal-index{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-bottom:70px}.journal-index img{width:100%;aspect-ratio:1.45;object-fit:cover;border-radius:4px}.journal-index h2{font-size:clamp(1.5rem,2.2vw,2.4rem);margin:13px 0 10px}.journal-index p{font-size:.9rem;color:#586652}
 @media(min-width:1800px){.hero-picture img{object-position:50% 53%}}
 @media(max-width:1060px){.shell{width:92%}.desktop-nav{gap:17px}.nav-tools{gap:1px}.nav-inner{gap:12px}.hero-copy{max-width:78%}.hero-shell{min-height:450px}.footer-top{grid-template-columns:1.4fr repeat(3,1fr)}}

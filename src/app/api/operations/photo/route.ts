@@ -1,11 +1,13 @@
 import { randomUUID } from "node:crypto";
 import sharp from "sharp";
 import { getIdentity,serviceClient } from "@/lib/operations/auth";
+import { requiresAdminMfa } from "@/lib/operations/access";
 import { checkOrigin,failure,reply } from "@/lib/operations/http";
 import { ApiError,limit } from "@/lib/operations/persistence";
 export async function POST(request:Request){
  try{checkOrigin(request);const u=await getIdentity();
  if(!u||!u.roles.some(r=>r==="admin"||r==="seller"))throw new ApiError(403,"An approved marketplace account is required.");
+ if(requiresAdminMfa(u.roles,u.aal))throw new ApiError(403,"Complete administrator two-step verification to upload store photographs.");
  await limit(request,"photo",12,600,u.id);
  const length=Number(request.headers.get("content-length")||0);
  if(!length||length>5_300_000)throw new ApiError(413,"Upload a photograph under 5 MB.");

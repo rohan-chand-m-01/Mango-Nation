@@ -1,8 +1,10 @@
 import "server-only";
 import { cache } from "react";
+import { unstable_cache } from "next/cache";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { connection } from "./auth";
+import type { ProductReview } from "@/lib/catalog/types";
 
 const schema = z.object({
   announcement: z.string().max(220).default("India’s favourite season, delivered fresh."),
@@ -16,19 +18,37 @@ const schema = z.object({
 });
 export type SiteSettings = z.infer<typeof schema>;
 export { schema as storefrontSchema };
-export const getSiteSettings = cache(async ():Promise<SiteSettings> => {
-  const config = connection();
-  if (!config) return schema.parse({});
-  const db = createClient(config.url, config.key, { auth: { persistSession:false, autoRefreshToken:false } });
+const readStorefrontSettings = unstable_cache(async (url:string,key:string) => {
+  const db = createClient(url, key, { auth: { persistSession:false, autoRefreshToken:false } });
   const {data,error}=await db.from("site_settings").select("value").eq("key","storefront").maybeSingle();
   if (error) throw new Error("Storefront settings could not be loaded.");
   return schema.parse(data?.value ?? {});
-});
-export const getApprovedReviews = cache(async ():Promise<{id:string;body:string;rating:number;created_at:string}[]> => {
+}, ["storefront-settings-v1"], { revalidate:30, tags:["storefront"] });
+export const getSiteSettings = cache(async ():Promise<SiteSettings> => {
   const config=connection();
-  if(!config)return [];
-  const db=createClient(config.url,config.key,{auth:{persistSession:false,autoRefreshToken:false}});
+  if(!config)return schema.parse({});
+  return readStorefrontSettings(config.url,config.key);
+});
+const readApprovedReviews = unstable_cache(async (url:string,key:string) => {
+  const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
   const {data,error}=await db.from("reviews").select("id,body,rating,created_at").eq("approved",true).order("created_at",{ascending:false}).limit(3);
   if(error)throw new Error("Customer reviews could not be loaded.");
   return data??[];
+}, ["approved-storefront-reviews-v1"], { revalidate:30, tags:["storefront"] });
+export const getApprovedReviews = cache(async ():Promise<{id:string;body:string;rating:number;created_at:string}[]> => {
+  const config=connection();
+  if(!config)return [];
+  return readApprovedReviews(config.url,config.key);
+});
+const readProductReviews = unstable_cache(async (url:string,key:string,productId:string):Promise<ProductReview[]> => {
+  const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
+  const {data,error}=await db.from("reviews").select("id,rating,body,created_at")
+    .eq("product_id",productId).eq("approved",true).order("created_at",{ascending:false}).limit(12);
+  if(error)throw new Error("The product reviews could not be loaded.");
+  return data??[];
+}, ["product-reviews-v1"], { revalidate:30, tags:["storefront"] });
+export const getProductReviews = cache(async (productId:string):Promise<ProductReview[]> => {
+  const config=connection();
+  if(!config)return [];
+  return readProductReviews(config.url,config.key,productId);
 });

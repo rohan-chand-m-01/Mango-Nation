@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { trackWebsiteEvent } from "@/lib/analytics/browser";
 import type { CartItem, CartItemInput } from "./types";
 
 interface Bag {
@@ -24,6 +25,7 @@ export const useBag = create<Bag>()(persist((set) => ({
     const existing = state.items.find(line => line.variantId === item.variantId);
     const next = { ...item, quantity: Math.min(item.available, 99, (existing?.quantity ?? 0) + quantity) };
     const items = existing ? state.items.map(line => line.variantId === item.variantId ? next : line) : [...state.items, next];
+    if (next.quantity > (existing?.quantity ?? 0)) trackWebsiteEvent("cart_add");
     return { items, isOpen: openDrawer || state.isOpen };
   }),
   change: (variantId, quantity) => set(state => ({
