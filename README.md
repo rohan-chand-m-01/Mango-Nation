@@ -88,8 +88,9 @@ Create a Supabase project, configure the environment variables, and apply migrat
 2. `supabase/migrations/002_operations.sql`
 3. `supabase/migrations/003_commerce.sql`
 4. `supabase/migrations/004_operations_commerce.sql`
+5. `supabase/migrations/20261218023630_restrict_anonymous_role_helpers.sql`
 
-Load `supabase/seed/catalog.sql` when you want the clearly labelled demonstration catalogue. For email sign-in, configure the Supabase email template to include `{{ .Token }}`. Assign administrator access through a trusted database operator. Review and approve seller applications before publishing submitted listings.
+Load `supabase/seed/catalog.sql` for the demonstration catalogue. For staging email sign-in, set the Supabase Auth Site URL to `https://mango-nation-staging.vercel.app`, enable the Email provider, and put `{{ .Token }}` in the Magic Link email template so the login form receives a numeric code. The default SMTP service can send to project team members for initial testing. Configure custom SMTP for customer sign-in. Assign administrator access through a trusted database operator after the designated account verifies its email. Review and approve seller applications before publishing submitted listings. [Supabase email OTP](https://supabase.com/docs/guides/auth/auth-email-passwordless) · [Supabase custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp)
 
 Product images support Supabase Storage URLs. Private seller documents are validated as PDFs before upload and remain in private storage. Row Level Security scopes customer, seller and administrator data.
 
@@ -114,7 +115,7 @@ npm run build
 
 The Phase 1 local baseline passed a clean `npm ci`, production build, strict TypeScript, ESLint and ten automated tests. Edge browser QA covered six viewport widths from 360px to 1920px, image loading, pack selection, persisted cart state, checkout validation, sandbox payment decline and a successful test receipt. See the [production verification status](MEMORY.md#current-evidence) for pending checks.
 
-All four SQL migrations and the seed catalogue were also applied in an isolated PostgreSQL-compatible test database. Seller data isolation and restricted administrator access were verified. Hosted Supabase email delivery, real Storage uploads and Razorpay webhook delivery require credentials and an environment-specific deployment test. Lighthouse scores have not been measured.
+The SQL migrations and seed catalogue were applied in an isolated PostgreSQL-compatible test database. Seller data isolation, administrator restrictions and the role-helper grants were verified. See [production verification status](MEMORY.md#current-evidence) for hosted checks. Lighthouse scores have not been measured.
 
 ## Photography and type
 
