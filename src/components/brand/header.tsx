@@ -1,5 +1,5 @@
 'use client'
-import Link from 'next/link'
+import Link, { useLinkStatus } from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { Leaf, Search, UserRound, Menu, X } from 'lucide-react'
@@ -7,6 +7,10 @@ import { BagButton } from '@/components/commerce/cart'
 import { Wordmark } from './wordmark'
 
 const navigation = [['Home','/'],['Shop Mangoes','/shop'],['Our Story','/story'],['Bulk Orders','/bulk'],['Sell With Us','/sell']]
+function AccountIcon(){
+  const {pending}=useLinkStatus()
+  return pending?<span className="account-loading-spinner" aria-hidden="true"/>:<UserRound aria-hidden="true"/>
+}
 export function Header({announcement}:{announcement:string}){
   const pathname=usePathname()
   const [compact,setCompact]=useState(false)
@@ -28,7 +32,7 @@ export function Header({announcement}:{announcement:string}){
         <Link href="/" className="brand-link" aria-label="Mango Nation home"><Wordmark/></Link>
         {simple ? <Link className="text-link" href="/cart">Back to bag</Link> : <>
           <nav className="desktop-nav" aria-label="Main navigation">{navigation.map(([name,href])=><Link key={href} className={active(href)?'is-current':''} aria-current={active(href)?'page':undefined} href={href}>{name}</Link>)}</nav>
-          <div className="nav-tools"><button className="icon-btn" onClick={()=>search.current?.showModal()} aria-label="Search mangoes"><Search/></button><Link href="/account" className="icon-btn account-link" aria-label="My account"><UserRound/></Link><span className="tools-rule"/><BagButton className="nav-bag"/><button className="icon-btn menu-button" aria-label="Open navigation" onClick={()=>menu.current?.showModal()}><Menu/></button></div>
+          <div className="nav-tools"><button className="icon-btn" onClick={()=>search.current?.showModal()} aria-label="Search mangoes"><Search/></button><Link href="/account" className="icon-btn account-link" aria-label="My account"><AccountIcon/></Link><span className="tools-rule"/><BagButton className="nav-bag"/><button className="icon-btn menu-button" aria-label="Open navigation" onClick={()=>menu.current?.showModal()}><Menu/></button></div>
         </>}
       </div>
     </header>

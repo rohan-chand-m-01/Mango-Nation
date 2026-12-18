@@ -90,6 +90,10 @@ The staging migration `multiple_pickup_estimates` now uses both confirmed pickup
 
 Typecheck, lint and the production build passed. A local Edge preview confirmed the desktop layout and no horizontal overflow at 390 px. Local authentication was unconfigured, so the signed-in welcome and OTP submission were not tested in that preview.
 
+**Account navigation and artwork refresh on 18 December 2026.** The account icon now shows pending feedback while navigating and the account route has a loading placeholder. The icon is also visible on narrow screens. Replaced references to the hand illustration with a hand-free crop of the orchard artwork at `public/images/orchard-grove.webp`. Updated image descriptions to match.
+
+Typecheck, lint and production build passed. Local Edge navigation reached the account page at 1,365 px and 390 px widths without horizontal overflow. These local checks do not measure hosted sign-in latency.
+
 ## Delivery sequence and acceptance criteria
 
 1. **Baseline and environments.** Make a clean install reproducible and run typecheck, lint, unit tests, SQL checks, browser smoke tests and a production build. Establish a Vercel staging environment with isolated Supabase data, email and Storage settings, test integrations and redacted logs. Track migrations in Git and verify a fresh migration plus an upgrade from `001`–`004`. Configure production separately with dedicated secrets and restrict staging access and indexing. [Supabase production checklist](https://supabase.com/docs/guides/deployment/going-into-prod)

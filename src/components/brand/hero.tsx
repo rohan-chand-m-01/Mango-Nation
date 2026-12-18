@@ -5,7 +5,7 @@ import Link from 'next/link'
 import {MapPin,ChevronRight,ChevronLeft,ShoppingBag} from 'lucide-react'
 const slides=[
   {image:'/images/hero.webp',alt:'Whole golden mangoes, green leaves and a freshly scored mango cheek on teak',name:'Ratnagiri Alphonso',place:'Maharashtra, India'},
-  {image:'/images/orchard.webp',alt:'A mango cradled in a grower’s hands in an orchard',name:'In the orchard',place:'The mango harvest'},
+  {image:'/images/orchard-grove.webp',alt:'Golden mangoes growing beside rows of orchard trees',name:'In the orchard',place:'The mango harvest'},
   {image:'/images/packing.webp',alt:'Ripe mangoes nestled in wood wool in a wooden crate',name:'The harvest box',place:'From orchard to doorstep'},
 ]
 export default function Hero(){
