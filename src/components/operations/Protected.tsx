@@ -9,7 +9,7 @@ export async function gate(area:"account"|"admin"|"seller"){
  const user=await getIdentity();
  if(!user)return {page:<><SignIn area={area} configured={Boolean(connection())}/>{area==="account"&&<div className="ops-page ops-saved-area"><Wishlist/></div>}</>};
  if(area!=="admin"&&isAdminOnly(user.roles))redirect("/admin");
- if(!canAccess(area,user.roles))return {page:<main id="main-content" className="ops-page"><h1>{area==="seller"?"Seller access":"Restricted workspace"}</h1><p>{area==="seller"?"This workspace opens once your seller application is approved.":"Your account does not have administrator access."}</p><Link href={area==="seller"?"/sell":"/account"} className="ops-textlink">{area==="seller"?"Apply to sell":"Open your account"} ↗</Link></main>};
+ if(!canAccess(area,user.roles))return {page:area==="seller"?<main id="main-content" className="ops-page"><h1>Seller access</h1><p>This workspace opens once your seller application is approved.</p><Link href="/sell" className="ops-textlink">Apply to sell ↗</Link></main>:<main id="main-content" className="ops-page customer-welcome"><span className="ops-eyebrow">Mango Nation</span><h1>Welcome to your account.</h1><p>Add your name and delivery address, or explore the mango collection.</p><div className="welcome-actions"><Link href="/account#profile" className="ops-button">Add your details ↗</Link><Link href="/account#addresses" className="ops-textlink">Save an address ↗</Link><Link href="/shop" className="ops-textlink">Shop mangoes ↗</Link></div></main>};
  if(area==="admin"&&requiresAdminMfa(user.roles,user.aal))return {page:<AdminMfa/>};
  return {user};
 }

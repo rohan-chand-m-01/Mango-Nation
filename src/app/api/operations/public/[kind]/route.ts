@@ -52,7 +52,7 @@ async function administerMfa(request:Request){
 
   const {data:factors,error:listError}=await db.auth.mfa.listFactors();
   if(listError)throw new ApiError(503,"Two-step verification is unavailable.");
-  const factor=factors.totp.find(item=>item.id===input.factorId);
+  const factor=factors.all.find(item=>item.id===input.factorId&&item.factor_type==="totp");
   if(!factor)throw new ApiError(403,"This authenticator does not belong to your account.");
 
   if(input.action==="challenge"){

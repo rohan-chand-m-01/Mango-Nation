@@ -29,6 +29,10 @@ img{max-width:100%}em{font-weight:400}
 .nav-tools{display:flex;align-items:center;gap:8px}.tools-rule{height:20px;width:1px;background:#c9cec2;margin:0 6px}
 .icon-btn,.nav-bag,.photo-controls button{display:inline-flex;align-items:center;justify-content:center;background:transparent;border:0;padding:0;min-width:36px;min-height:42px}
 .icon-btn svg,.nav-bag svg{width:20px;height:20px;stroke-width:1.55}
+.account-loading-spinner{width:18px;height:18px;border:2px solid #c8d3bf;border-top-color:#173d29;border-radius:50%;animation:account-spin .7s linear infinite}
+@keyframes account-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.account-loading-spinner{animation:none}}
+@media(max-width:650px){.nav-tools .account-link{display:inline-flex}}
 .nav-tools .nav-bag{display:inline-flex;align-items:center;gap:6px;position:relative}
 .nav-bag span{font:700 .66rem var(--sans);border-radius:100%;background:#eeb02d;color:#26381d;min-width:17px;height:17px;display:grid;place-items:center}
 .menu-button{display:none}.simple-header .nav-inner{height:68px}
