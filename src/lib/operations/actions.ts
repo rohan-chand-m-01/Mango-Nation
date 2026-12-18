@@ -41,6 +41,7 @@ function validateImage(url:string) {
  throw new ApiError(400,"Use a photograph from the product-images bucket or the local image library.");
 }
 const validators:Record<string,z.ZodType>={
+ regular_price_paise:integer.positive().nullable(),
  name:field(120),slug:z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/).max(180),variety_id:id,category_id:id.nullable(),origin:field(),region:field(),flavor:field(500),description:field(5000),sweetness:integer.min(1).max(5),tanginess:integer.min(1).max(5),fiber:z.enum(["Smooth","Light fibre","Fibrous"]),texture:z.enum(["Creamy","Firm","Juicy"]),uses:z.array(z.enum(["Eating fresh","Shakes","Desserts","Pickles","Gifting"])),season_months:z.array(integer.min(1).max(12)),featured:z.boolean(),storage:field(1000),ripening:field(1000),label:field(80),product_id:id,weight_grams:integer.positive(),price_paise:integer.positive(),url:field(1000),alt:field(),sort_order:integer.nonnegative(),code:z.string().regex(/^[A-Z0-9_-]{1,32}$/),percent_off:integer.min(1).max(99),min_subtotal_paise:integer.nonnegative(),active:z.boolean(),expires_at:z.iso.datetime().nullable(),approved:z.boolean(),phone:z.union([phone,z.literal("")]),location:field(),about:z.string().max(4000)
 };
 export async function mutateAdmin(resource:string,action:string,args:Record<string,unknown>){
@@ -59,14 +60,20 @@ export async function mutateAdmin(resource:string,action:string,args:Record<stri
  if((action==="create"&&def.create)||(action==="edit"&&def.edit)){
  const values=z.record(z.string(),z.unknown()).parse(args.values),payload:Record<string,unknown>={};
  for(const prop of def.edit??[]) {
-   if(!Object.hasOwn(values,prop)){if(action==="create"&&!["expires_at","category_id"].includes(prop))throw new ApiError(400,"Missing "+prop.replaceAll("_"," "));continue;}
+   if(!Object.hasOwn(values,prop)){if(action==="create"&&!["expires_at","category_id","regular_price_paise"].includes(prop))throw new ApiError(400,"Missing "+prop.replaceAll("_"," "));continue;}
    const shape=prop==="status"?z.enum(def.statuses!):prop==="value"?(key==="storefront"?storefrontSchema:deliverySchema):validators[prop];
    if(!shape)throw new ApiError(400,"Unknown field.");payload[prop]=shape.parse(values[prop]);
    if(prop==="url")validateImage(String(payload.url));
  }
  if(!Object.keys(payload).length)throw new ApiError(400,"No changes were supplied.");
- if(action==="create" && resource==="product_variants"){checked(await db.rpc("create_variant_with_stock",{p_product:payload.product_id,p_label:payload.label,p_grams:payload.weight_grams,p_price:payload.price_paise}));return;}
- checked(action==="create"?await db.from(resource).insert(payload):await db.from(resource).update(payload).eq(primary,key!));return;
+ if(action==="create" && resource==="product_variants"){
+   const result=await db.rpc("create_variant_with_stock",{p_product:payload.product_id,p_label:payload.label,p_grams:payload.weight_grams,p_price:payload.price_paise,p_regular_price:payload.regular_price_paise??null});
+   if(result.error?.message.includes("product_variants_regular_price_above_sale"))throw new ApiError(400,"Regular price must be higher than the selling price.");
+   checked(result);return;
+ }
+ const result=action==="create"?await db.from(resource).insert(payload):await db.from(resource).update(payload).eq(primary,key!);
+ if(resource==="product_variants"&&result.error?.message.includes("product_variants_regular_price_above_sale"))throw new ApiError(400,"Regular price must be higher than the selling price.");
+ checked(result);return;
  }
  throw new ApiError(400,"This action is unavailable.");
 }

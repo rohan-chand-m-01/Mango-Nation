@@ -18,7 +18,7 @@ interface CatalogRow {
   uses: IntendedUse[]; season_months: number[]; featured: boolean; storage: string; ripening: string;
   mango_varieties: { name: string };
   product_images: { url: string; sort_order: number }[];
-  product_variants: { id: string; weight_grams: number; label: string; price_paise: number; inventory: { stock: number } | null }[];
+  product_variants: { id: string; weight_grams: number; label: string; price_paise: number; regular_price_paise: number | null; inventory: { stock: number } | null }[];
 }
 
 function adapt(p: CatalogRow): Product {
@@ -29,12 +29,13 @@ function adapt(p: CatalogRow): Product {
     texture: p.texture, uses: p.uses, featured: p.featured, storage: p.storage, ripening: p.ripening,
     variety: p.mango_varieties.name, seasonMonths: p.season_months, image: images[0] ?? '', images,
     variants: p.product_variants.map((v) => ({
-      id: v.id, label: v.label, weightGrams: v.weight_grams, pricePaise: v.price_paise, stock: v.inventory?.stock ?? 0,
+      id: v.id, label: v.label, weightGrams: v.weight_grams, pricePaise: v.price_paise,
+      regularPricePaise: v.regular_price_paise, stock: v.inventory?.stock ?? 0,
     })).sort((a,b) => a.weightGrams - b.weightGrams),
   };
 }
 
-const selection = 'id,slug,name,origin,region,flavor,description,sweetness,tanginess,fiber,texture,uses,season_months,featured,storage,ripening,mango_varieties(name),product_images(url,sort_order),product_variants(id,weight_grams,label,price_paise,inventory(stock))';
+const selection = 'id,slug,name,origin,region,flavor,description,sweetness,tanginess,fiber,texture,uses,season_months,featured,storage,ripening,mango_varieties(name),product_images(url,sort_order),product_variants(id,weight_grams,label,price_paise,regular_price_paise,inventory(stock))';
 
 export const getBaseProducts = cache(async (): Promise<Product[]> => {
   const db = catalogClient();

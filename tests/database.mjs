@@ -47,4 +47,19 @@ try {
  assert.equal((await db.query('select is_admin() as admin')).rows[0].admin,false)
  await assert.rejects(db.query('select operations_overview()'))
  console.log('Development seed, seller isolation and administrator restriction passed.')
+
+ await db.exec('reset role')
+ await db.query("insert into public.roles values($1,'admin')",[ids[0]])
+ await db.exec('set role authenticated')
+ const productId='a1000000-0000-4000-8000-000000000001'
+ await db.query('select public.create_variant_with_stock($1,$2,$3,$4,$5)',[productId,'Sale test pack',550,45000,50000])
+ const {rows:[salePack]}=await db.query(`select v.id, v.price_paise, v.regular_price_paise, i.stock
+  from public.product_variants v join public.inventory i on i.variant_id=v.id
+  where v.product_id=$1 and v.label='Sale test pack'`,[productId])
+ assert.equal(salePack.price_paise,45000)
+ assert.equal(salePack.regular_price_paise,50000)
+ assert.equal(salePack.stock,0)
+ await assert.rejects(db.query('update public.product_variants set regular_price_paise=45000 where id=$1',[salePack.id]),/product_variants_regular_price_above_sale/)
+ await db.query('update public.product_variants set regular_price_paise=null where id=$1',[salePack.id])
+ console.log('Sale pricing, stock creation and the database price constraint passed.')
 } catch(e){console.error(e.message);process.exitCode=1} finally{await db.close()}

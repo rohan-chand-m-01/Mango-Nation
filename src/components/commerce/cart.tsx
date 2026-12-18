@@ -109,7 +109,7 @@ export function CartPageContent() {
     <div className="mn-commerce-title"><h1>Your shopping bag<span>.</span></h1>
       <Link className="mn-text-link" href="/shop"><ArrowLeft size={15}/> Continue shopping</Link></div>
     {items.length ? <div className="mn-cart-grid">
-      <section aria-label="Bag items"><ul className="mn-bag-list">{items.map(item => <ItemRow key={item.variantId} item={item}/>)}</ul></section>
+      <section aria-label="Bag items"><ul className="mn-bag-list">{(quote?.lines ?? items).map(item => <ItemRow key={item.variantId} item={item}/>)}</ul></section>
       <aside className="mn-summary"><h2>Order summary</h2><Coupon/>
         {quote ? <Breakdown quote={quote}/> : <p role="status" className={error ? "mn-form-error" : "mn-muted"}>{error || "Checking your bag…"}</p>}
         {quote && <Link className="mn-primary mn-wide" href="/checkout">Continue to checkout <ArrowRight size={17}/></Link>}

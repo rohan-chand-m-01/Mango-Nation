@@ -5,9 +5,10 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, Check, Heart, MapPin, Minus, Plus, ShoppingBag, X, ZoomIn } from 'lucide-react';
 import type { Product, ProductReview } from '@/lib/catalog/types';
-import { firstVariant, money } from '@/lib/catalog/query';
+import { firstVariant } from '@/lib/catalog/query';
 import { useBag } from '@/lib/commerce/bag';
 import { bagLine, ProductCard } from './ProductCard';
+import { VariantPrice } from './VariantPrice';
 import styles from './catalog.module.css';
 
 function ProductGallery({product}: {product: Product}) {
@@ -61,7 +62,7 @@ export function ProductDetail({product, related, reviews}: {product: Product; re
     <div className={styles.detail}>
       <ProductGallery product={product}/>
       <section className={styles.detailInfo}><p className={styles.eyebrow}>{product.origin} · {product.region}</p><h1>{product.name}</h1><p className={styles.detailFlavor}>{product.flavor}</p><p className={styles.description}>{product.description}</p>
-        <div className={styles.priceLine}><strong>{v ? money(v.pricePaise) : 'Unavailable'}</strong><span aria-live="polite">{available ? <><Check size={14}/> Available</> : 'Currently unavailable'}</span></div>
+        <div className={styles.priceLine}><VariantPrice variant={v}/><span aria-live="polite">{available ? <><Check size={14}/> Available</> : 'Currently unavailable'}</span></div>
         <fieldset className={styles.pack}><legend>Choose a pack</legend>{product.variants.map((item) => <label key={item.id}><input type="radio" name="pack" checked={item.id===id} onChange={() => {setId(item.id);setQty(1);}}/><span>{item.label}</span></label>)}</fieldset>
         <div className={styles.purchase}><div className={styles.quantity}><button type="button" disabled={qty<=1} onClick={() => setQty(qty-1)} aria-label="Decrease quantity"><Minus size={15}/></button><span aria-label="Quantity" aria-live="polite">{qty}</span><button type="button" disabled={!v || qty >= Math.min(99,v.stock)} aria-label="Increase quantity" onClick={() => setQty(qty+1)}><Plus size={15}/></button></div>
           <button type="button" className={styles.primary} disabled={!available} onClick={() => v && add(bagLine(product,v),qty)}><ShoppingBag size={18}/> Add to bag</button>

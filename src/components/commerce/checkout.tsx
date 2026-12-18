@@ -139,7 +139,7 @@ export function CheckoutContent({ initialEmail = "" }: { initialEmail?: string }
         </fieldset>}
       </div>
       <aside className="mn-summary"><h2>Your order</h2>
-        <ul className="mn-summary-items">{items.map(item => <li key={item.variantId}>
+        <ul className="mn-summary-items">{(quote?.lines ?? items).map(item => <li key={item.variantId}>
           <div className="mn-summary-photo"><Image src={item.image} alt="" fill sizes="64px"/></div>
           <div><strong>{item.name}</strong><small>{item.weight} × {item.quantity}</small></div>
           <span>{money(Math.round(item.price*100)*item.quantity)}</span>

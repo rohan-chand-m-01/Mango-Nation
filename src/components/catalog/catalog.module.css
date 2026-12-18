@@ -15,7 +15,7 @@
 .shopIntro h1 em, .finder h2 em {font-weight:400}
 .shopIntro > p:last-child {font-size:.99rem;line-height:1.65;color:#526052;max-width:500px}
 .shopTools {display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 0;border-bottom:1px solid #cccfbc}
-.search,.sort,.mobileFilter,.primary,.textButton,.findActions,.wish,.buy,.priceLine span,.delivery > label {display:inline-flex;align-items:center;gap:9px}
+.search,.sort,.mobileFilter,.primary,.textButton,.findActions,.wish,.buy,.priceLine > span,.delivery > label {display:inline-flex;align-items:center;gap:9px}
 .search {border:1px solid #b8c1ad;padding:0 13px;background:#fffdf4;max-width:390px;width:100%;border-radius:2px}
 .search input {padding:11px 0;background:none;border:none;color:#173d29;min-width:0;width:100%;font-size:.87rem;outline-offset:1px}
 .sort {white-space:nowrap;font-size:.83rem;font-weight:600}
@@ -45,6 +45,9 @@
 .cardOrder {display:flex;align-items:center;justify-content:space-between;padding:10px 0 0;border-top:1px solid #cdd0bc;gap:5px}
 .cardOrder>div {display:flex;gap:7px;align-items:center;flex-wrap:wrap}
 .cardOrder strong {font-size:.94rem}
+.variantPrice {display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:7px}
+.variantPrice s {color:#536052;font-size:.82rem}
+.priceLabel {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .cardOrder select {background:none;color:#536052;font-size:.76rem;border:none;padding:6px 0}
 .cardAdd {display:grid;place-items:center;background:#173d29;border:0;color:#fff9e9;border-radius:50%;width:32px;height:32px;flex-shrink:0}
 .unavailable {display:block;font-size:.76rem;color:#6d4924;margin:5px 0}
@@ -77,7 +80,7 @@
 .detailInfo .description,.care p {font-size:.91rem;line-height:1.75;color:#536052;margin:16px 0 21px}
 .priceLine {display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #cdd0bc;padding:16px 0}
 .priceLine strong {font-size:1.6rem;font-weight:600}
-.priceLine span {font-size:.78rem}
+.priceLine > span {font-size:.78rem}
 .pack {padding:0;border:0;margin:0 0 18px}
 .pack legend {margin-bottom:7px}
 .pack label {display:inline-flex;position:relative;margin-right:7px}
