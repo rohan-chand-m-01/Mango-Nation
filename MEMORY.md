@@ -14,9 +14,17 @@
 
 The starting checkout at `93f2dfa` already has a catalog, account and admin screens, email OTP sign-in code, cart and order flows, a local SQLite sandbox, Razorpay order and webhook code, and Supabase migrations `001`–`004`. Admin workflows already cover catalog data, photos, pack prices, coupons, inventory and manual fulfilment. It also has order metrics, PIN-prefix delivery rules, a tracking timeline, a sitemap and robots rules.
 
-The app still needs carrier-backed serviceability and tracking, catalog-level sale pricing, visitor and checkout analytics, and confirmation of hosted Auth, Storage, payment, and fulfilment behavior. The existing checkout accepts a syntactically valid PIN when its prefix list is empty. Fail closed for production checkout until coverage is configured. Review sample photos, product claims, inventory, contact details and policy content with the client before publication. `npm ci` with npm 11.6.2 failed on dependency and lockfile consistency at the starting checkout. Restore a reproducible default install and confirm it in CI during Phase 1.
+The app still needs carrier-backed serviceability and tracking, catalog-level sale pricing, visitor and checkout analytics, and confirmation of hosted Auth, Storage, payment, and fulfilment behavior. The existing checkout accepts a syntactically valid PIN when its prefix list is empty. Fail closed for production checkout until coverage is configured. Review sample photos, product claims, inventory, contact details and policy content with the client before publication.
 
-On 18 December 2026, the local compatibility install (`npm ci --legacy-peer-deps`) succeeded. Typecheck, lint, all 10 automated tests and the production build passed on Node.js 24.11.1. Hosted integrations, physical delivery, live deployment, load testing, the launch security review and the final SEO checks remain pending.
+**Phase 1 local baseline verified on 18 December 2026.** Repaired the Ajv dependency entries and preserved Tailwind's bundled WASM dependencies in `package-lock.json`. The 23 direct dependency versions are unchanged. Plain `npm ci` passed on Windows with Node.js 24.11.1 and npm 11.6.2, and the npm audit printed zero vulnerabilities. A Linux x64/glibc install dry run also passed.
+
+Typecheck, lint, all 10 automated tests and the production build passed after the clean install. The local SQL test applied migrations `001`–`004` and the seed in PGlite 0.6.3, then verified seller isolation and admin restrictions. The Edge smoke test passed at six viewport widths and verified cart persistence, checkout validation, simulated payment decline and a successful sandbox receipt. Automated CI remains pending.
+
+**Hosted storefront restored on 18 December 2026.** Vercel built commit `6cb57ec` successfully, then returned HTTP 500 at runtime because its linked Mango-Nation Supabase project had no application tables. Applied migrations `001`–`004` in order and loaded the development catalog in the empty staging database. Anonymous reads returned eight published products and two public settings rows. RLS was active for anonymous access to orders and payments, with no policies granting anonymous access to either table. The live home, catalog, product, checkout and sitemap returned HTTP 200. The sandbox delivery and quote endpoints also returned HTTP 200. [Mango Nation staging](https://mango-nation-staging.vercel.app)
+
+**Staging payment and access checks on 18 December 2026.** Supabase recorded one confirmed Razorpay Test Mode order with one captured payment and matching order and payment amounts. The app rejected an unsigned webhook request. Check the Razorpay dashboard for successful signed webhook delivery. All 27 application tables have RLS enabled. The anonymous database role could read eight catalog items and zero orders or payments. Hosted migration `20261218023630` removed anonymous execution of `is_admin()` and `is_seller(uuid)` while preserving signed-in access. The isolated SQL test reproduced hosted default grants and verified the migration. Hosted Storage uploads and the broader security review remain pending.
+
+**Staging sign-in setup on 18 December 2026.** Confirmed Supabase email OTP as the staging sign-in approach. Assigned the first staging admin role to the approved account after checking its confirmed email. Verified the admin policy, profile, and dashboard data access under the account's authenticated database role. Updated the Supabase Auth Site URL to `https://mango-nation-staging.vercel.app`. Staging accepted a test sign-in email request, but the dashboard shows the default magic-link template. The Free-plan project requires a custom sender to edit the template for numeric codes. SMTP setup and a completed browser sign-in are pending. The first staging admin can be replaced when the client domain and customer email sender are configured. [Hosted Supabase email template requirements](https://supabase.com/docs/guides/auth/auth-email-templates)
 
 ## Delivery sequence and acceptance criteria
 
@@ -32,11 +40,13 @@ On 18 December 2026, the local compatibility install (`npm ci --legacy-peer-deps
 
 | Input | Needed for |
 | --- | --- |
-| Client-selected Supabase project and staging setup, plus a client-controlled Vercel project | Hosted integration tests and deployments. The Supabase plugin is installed. Project access is pending. |
-| Razorpay test and live merchant accounts, webhook access, and refund permissions | Payment verification and rollout. Keep live credentials in the deployment environment. |
+| Razorpay webhook delivery verification and separate Live Mode credentials | Confirm signed Test Mode webhook delivery. Configure dedicated live credentials after merchant activation and website verification at launch. Store secrets in the corresponding Vercel environment. |
+| Staging SMTP sender | Enable the numeric OTP email template and verify browser sign-in. Use a sender the client controls for production. |
+| Isolated production Supabase and Vercel configuration | Final launch with approved catalog data and dedicated live credentials. The linked Vercel and Supabase projects currently serve staging with demo data. |
 | Carrier or aggregator account, pickup PIN, packing and dispatch limits, shipping fees, coverage and delivery windows | Accurate shipping quotes and fulfilment. Confirm supported PINs before accepting payment. |
 | Approved inventory, pack sizes, regular and sale prices, photographs, tax and invoice requirements, support details and policies | Accurate listings, receipts and customer commitments. Keep COD disabled unless approved. |
-| Exact `.in` domain, DNS access, and analytics and consent decisions | Launch, usage reports and search indexing. |
+| Exact `.in` domain and DNS access | Defer to the final production release and SEO phase. Use the Vercel staging URL for integration work. |
+| Analytics and consent decisions | Usage reports. |
 
 ## Local Git exclusions
 

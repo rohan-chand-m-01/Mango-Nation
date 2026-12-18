@@ -13,13 +13,25 @@ try {
  create table storage.buckets(id text primary key,name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
  create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,raw_user_meta_data jsonb default '{}');
  create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
- grant usage on schema auth to authenticated,anon,service_role;`)
+ grant usage on schema auth to authenticated,anon,service_role;
+ alter default privileges in schema public grant execute on functions to anon;`)
  for(const file of readdirSync('supabase/migrations').sort()){
   await db.exec(readFileSync('supabase/migrations/'+file,'utf8'))
   console.log('Applied '+file)
  }
  await db.exec(readFileSync('supabase/seed/catalog.sql','utf8'))
  assert.equal((await db.query('select count(*)::int as count from products')).rows[0].count,8)
+ const {rows:[roleHelperAccess]}=await db.query(`select
+   has_function_privilege('anon','public.is_admin()','EXECUTE') as anonymous_admin_check,
+   has_function_privilege('anon','public.is_seller(uuid)','EXECUTE') as anonymous_seller_check,
+   has_function_privilege('authenticated','public.is_admin()','EXECUTE') as signed_in_admin_check,
+   has_function_privilege('authenticated','public.is_seller(uuid)','EXECUTE') as signed_in_seller_check`)
+ assert.deepEqual(roleHelperAccess,{
+  anonymous_admin_check:false,
+  anonymous_seller_check:false,
+  signed_in_admin_check:true,
+  signed_in_seller_check:true,
+ })
  const ids=['00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002']
  for(const id of ids){
   const email=id+'@example.com'

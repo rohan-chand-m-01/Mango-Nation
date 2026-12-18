@@ -46,7 +46,7 @@ The storefront uses the supplied Mango Nation identity, original editorial mango
 Requirements: Node.js 24 and npm.
 
 ```bash
-git clone https://github.com/rohan-chand-m-01/Mango-Nation.git
+git clone --branch codex/production-delivery-plan https://github.com/rohan-chand-m-01/Mango-Nation.git
 cd Mango-Nation
 ```
 
@@ -56,8 +56,6 @@ Set up the [local Git exclusions](MEMORY.md#local-git-exclusions) before install
 npm ci
 npm run dev
 ```
-
-If the baseline lockfile blocks `npm ci`, use `npm ci --legacy-peer-deps` for local demo checks. Restoring the default install is part of Phase 1.
 
 Open [http://localhost:3000](http://localhost:3000).
 
@@ -90,8 +88,9 @@ Create a Supabase project, configure the environment variables, and apply migrat
 2. `supabase/migrations/002_operations.sql`
 3. `supabase/migrations/003_commerce.sql`
 4. `supabase/migrations/004_operations_commerce.sql`
+5. `supabase/migrations/20261218023630_restrict_anonymous_role_helpers.sql`
 
-Load `supabase/seed/catalog.sql` when you want the clearly labelled demonstration catalogue. For email sign-in, configure the Supabase email template to include `{{ .Token }}`. Assign administrator access through a trusted database operator. Review and approve seller applications before publishing submitted listings.
+Load `supabase/seed/catalog.sql` for the demonstration catalogue. For staging email sign-in, set the Supabase Auth Site URL to `https://mango-nation-staging.vercel.app`, enable the Email provider, and configure custom SMTP. Then put `{{ .Token }}` in the Magic Link or OTP email template so the login form receives a numeric code. The staging Free-plan project uses the default link template until a custom sender is configured. Assign administrator access through a trusted database operator after the designated account verifies its email. Review and approve seller applications before publishing submitted listings. [Supabase email OTP](https://supabase.com/docs/guides/auth/auth-email-passwordless) · [Email template requirements](https://supabase.com/docs/guides/auth/auth-email-templates) · [Custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp)
 
 Product images support Supabase Storage URLs. Private seller documents are validated as PDFs before upload and remain in private storage. Row Level Security scopes customer, seller and administrator data.
 
@@ -99,7 +98,9 @@ Product images support Supabase Storage URLs. Private seller documents are valid
 
 Sandbox checkout is the default. It stores local simulated receipts, includes a test decline path, and must not be presented as a real payment or real fulfilment order.
 
-To test Razorpay, configure the test key ID, API secret and webhook secret. Set `COMMERCE_MODE=razorpay` and point the `payment.captured` and `order.paid` webhook events to `/api/commerce/webhook`. Test successful, failed and repeated callbacks before enabling live credentials.
+Generate the Test Mode key pair under **Account & Settings → API Keys** in the Razorpay dashboard. Set `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` in the Vercel staging environment. Create a Test Mode webhook with a separate signing secret and set its value as `RAZORPAY_WEBHOOK_SECRET` in the same environment. [Razorpay API keys](https://razorpay.com/docs/payments/dashboard/account-settings/api-keys) · [Razorpay webhook setup](https://razorpay.com/docs/webhooks/setup-edit-payments)
+
+Set `COMMERCE_MODE=razorpay` once staging Supabase is configured. Point the `payment.captured` and `order.paid` events to the staging HTTPS URL ending in `/api/commerce/webhook`. Keep secret values in Vercel environment settings. Test successful, failed and repeated callbacks before using a separate Live Mode key pair and webhook secret in production. Complete Razorpay account activation and website verification for Live Mode. [Razorpay Standard Checkout](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps)
 
 Before accepting real orders, set up delivery fees and PIN coverage, confirm harvest and inventory details with growers, and publish accurate merchant policies, support details and customer consent language. COD remains disabled until enabled in store settings.
 
@@ -112,9 +113,9 @@ npm test
 npm run build
 ```
 
-Prior demo QA recorded a passing production build, strict TypeScript, ESLint and ten automated checks. Edge browser QA covered six viewport widths from 360px to 1920px, image loading, pack selection, persisted cart state, checkout validation, sandbox payment decline and a successful test receipt. See [production verification status](MEMORY.md#current-evidence) for checks pending on the delivery repository.
+The Phase 1 local baseline passed a clean `npm ci`, production build, strict TypeScript, ESLint and ten automated tests. Edge browser QA covered six viewport widths from 360px to 1920px, image loading, pack selection, persisted cart state, checkout validation, sandbox payment decline and a successful test receipt. See the [production verification status](MEMORY.md#current-evidence) for pending checks.
 
-All four SQL migrations and the seed catalogue were also applied in an isolated PostgreSQL-compatible test database. Seller data isolation and restricted administrator access were verified. Hosted Supabase email delivery, real Storage uploads and Razorpay webhook delivery require credentials and an environment-specific deployment test. Lighthouse scores have not been measured.
+The SQL migrations and seed catalogue were applied in an isolated PostgreSQL-compatible test database. Seller data isolation, administrator restrictions and the role-helper grants were verified. See [production verification status](MEMORY.md#current-evidence) for hosted checks. Lighthouse scores have not been measured.
 
 ## Photography and type
 
