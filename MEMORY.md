@@ -76,6 +76,12 @@ Pinned the direct npm dependencies to their lockfile versions. A plain clean `np
 
 ESLint `9.39.5` emits an upstream end-of-support warning. ESLint 10 conflicts with the peer ranges of the plugins bundled by the current `eslint-config-next`, so upgrade the lint toolchain after compatible plugin releases are available.
 
+**Phase 4 provisional India-wide estimates on 18 December 2026.** The owner approved estimated delivery and manual tracking for the initial release. The staging database now contains 16,868 approximate PIN centroids from the [MIT-licensed source](https://github.com/mrparveensharma/All-India-Pincode-list-with-latitude-and-longitude), with attribution in `supabase/data/india-pin-locations.LICENSE`. The pinned generator is `scripts/generate-india-pin-locations.mjs`. Standard delivery accepts six-digit Indian PIN formats provisionally. An explicit PIN coverage record takes precedence. These estimates do not establish courier serviceability.
+
+The pickup PIN is still unconfirmed. Until it is set in Admin → Store settings → delivery as `pickupPin`, the estimate is 3–4 calendar days from order placement. With a known pickup PIN, straight-line distances up to 1,000 km use 3–4 days, up to 2,000 km use 4–5 days, and longer distances use 5–7 days. A missing centroid after pickup is configured uses 4–7 days. Staff can enter the carrier and tracking number when marking an order shipped. No live carrier integration is enabled.
+
+Staging SQL returned 3–4 days for 600067 and 601201 without a pickup PIN, and 4–5 days for the illustrative 600067 to 110001 distance. The database rejected an invalid PIN and an unconfigured express option. The client still needs to confirm the pickup PIN, actual carrier coverage and location and weight-based charges. Current checkout uses the existing flat ₹80 standard charge and free shipping threshold of ₹1,500. These are provisional settings.
+
 ## Delivery sequence and acceptance criteria
 
 1. **Baseline and environments.** Make a clean install reproducible and run typecheck, lint, unit tests, SQL checks, browser smoke tests and a production build. Establish a Vercel staging environment with isolated Supabase data, email and Storage settings, test integrations and redacted logs. Track migrations in Git and verify a fresh migration plus an upgrade from `001`–`004`. Configure production separately with dedicated secrets and restrict staging access and indexing. [Supabase production checklist](https://supabase.com/docs/guides/deployment/going-into-prod)

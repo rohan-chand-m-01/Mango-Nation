@@ -28,6 +28,8 @@ export interface ShipmentEvent {
   tracking_number: string | null;
 }
 export interface DeliverySettings {
+  indiaWideEstimates: boolean;
+  pickupPin: string;
   standardPaise: number;
   expressPaise: number;
   freeAbovePaise: number;

@@ -23,6 +23,7 @@ export function requireDb() {
 }
 const paise = z.number().int().nonnegative().max(10000000);
 const settingsSchema = z.object({
+  indiaWideEstimates: z.boolean(), pickupPin: z.union([z.literal(""), z.string().regex(/^[1-9]\d{5}$/)]),
   standardPaise: paise, expressPaise: paise, freeAbovePaise: paise,
   expressEnabled: z.boolean(), codEnabled: z.boolean(),
   pinPrefixes: z.array(z.string().regex(/^[1-9]\d{0,5}$/)).max(5000),
@@ -46,13 +47,13 @@ export async function checkDelivery(pin: string, delivery: Delivery, settings?: 
     if (mode() === "sandbox") return { available: true, message: "This PIN code is accepted for sandbox orders." };
     throw new CheckoutError("Delivery is temporarily unavailable.", 503);
   }
-  const { data, error } = await client.from("delivery_coverage").select("min_days,max_days")
-    .eq("pin", pin).eq("delivery", delivery).maybeSingle();
+  const { data, error } = await client.rpc("estimate_india_delivery", { p_pin: pin, p_delivery: delivery });
   if (error) throw new CheckoutError("Delivery is temporarily unavailable.", 503);
-  if (!data) return unavailable;
+  if (!data?.length) return unavailable;
 
-  const estimate = deliveryWindowText({ minDays: data.min_days, maxDays: data.max_days });
-  return { available: true, message: "Estimated delivery from order placement · " + estimate };
+  const estimate = deliveryWindowText({ minDays: data[0].min_days, maxDays: data[0].max_days });
+  return { available: true, message: "Estimated delivery from order placement · " + estimate
+    + (config.indiaWideEstimates ? " · Availability subject to confirmation" : "") };
 }
 export async function quoteCart(input: z.infer<typeof quoteSchema>) {
   const paymentMode = mode();
