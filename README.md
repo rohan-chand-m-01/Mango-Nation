@@ -1,2 +1,139 @@
-# Mango-Nation
-Tamil Nadu Client Product
+# Mango Nation
+
+<p align="center">
+  <img src="public/brand/mango-nation.webp" alt="Mango Nation" width="420">
+</p>
+
+<p align="center">
+  <strong>A Nation United by Mangoes.</strong><br>
+  A premium storefront for India's mango varieties, built around their origins, seasons, flavours and the people who grow them.
+</p>
+
+<p align="center">
+  <a href="https://mango-nation.vercel.app"><strong>Visit the live storefront</strong></a>
+</p>
+
+The [production delivery plan](MEMORY.md) records the scope, launch criteria and current verification status.
+
+## The orchard, online
+
+Mango Nation brings India's much-loved mango varieties into one considered shopping experience. Explore the royal family of mangoes, compare tasting notes, choose a pack, and follow a streamlined path from discovery to checkout.
+
+- Browse eight varieties, including Alphonso, Kesar, Banganapalli, Dasheri, Langra, Totapuri, Mallika and Himayat.
+- Search and filter the catalogue by origin, price, pack, availability and taste.
+- Use the preference finder to match sweetness, tang, texture and intended use.
+- Review variety-specific harvest windows, ripening guidance and storage notes.
+- Save a persistent shopping bag and wishlist, then check out as a guest.
+- Submit seller applications, wholesale enquiries, support requests and newsletter subscriptions.
+- Connect Supabase for role-protected customer, seller and administrator workflows.
+
+The storefront uses the supplied Mango Nation identity, original editorial mango photography and a warm cream-and-forest visual system designed for phones through large desktop screens.
+
+## Built with
+
+- Next.js App Router and React
+- TypeScript with strict checks
+- Tailwind CSS and modular CSS
+- Supabase PostgreSQL, Row Level Security, Auth and Storage
+- Zustand for cart state
+- React Hook Form and Zod for form handling and validation
+- Razorpay integration with verified callbacks and webhooks
+- SQLite-backed local sandbox checkout
+- Playwright for browser-level checks
+
+## Get started
+
+Requirements: Node.js 24 and npm.
+
+```bash
+git clone https://github.com/rohan-chand-m-01/Mango-Nation.git
+cd Mango-Nation
+```
+
+Set up the [local Git exclusions](MEMORY.md#local-git-exclusions) before installing dependencies, creating local configuration or running the app.
+
+```bash
+npm ci
+npm run dev
+```
+
+If the baseline lockfile blocks `npm ci`, use `npm ci --legacy-peer-deps` for local demo checks. Restoring the default install is part of Phase 1.
+
+Open [http://localhost:3000](http://localhost:3000).
+
+The demo catalogue works without Supabase. Checkout defaults to a clearly labelled sandbox mode. No payment is collected and no order is sent to a fulfilment team.
+
+## Configuration
+
+For integrations, create `.env.local` with the variables you need from the table. Keep secrets out of Git and out of browser code.
+
+| Variable | Purpose |
+| --- | --- |
+| `NEXT_PUBLIC_SITE_URL` | Public canonical site origin |
+| `COMMERCE_MODE` | `sandbox` for test orders or `razorpay` for configured payments |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase browser-safe publishable key |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-only trusted database and Storage access |
+| `RAZORPAY_KEY_ID` | Razorpay public checkout key identifier |
+| `RAZORPAY_KEY_SECRET` | Server-only Razorpay API secret |
+| `RAZORPAY_WEBHOOK_SECRET` | Server-only webhook signature secret |
+| `MANGO_LOCAL_SANDBOX` | Explicit local form persistence during a production build |
+| `SANDBOX_DATA_DIR` | Optional directory for local sandbox SQLite data |
+
+Local demo order data lives in `.data/commerce.sqlite`. Local public-form data lives in `.mango-data`. The local Git exclusions cover both directories. Configure Supabase before using this application as a shared production store.
+
+## Supabase setup
+
+Create a Supabase project, configure the environment variables, and apply migrations in order:
+
+1. `supabase/migrations/001_catalog.sql`
+2. `supabase/migrations/002_operations.sql`
+3. `supabase/migrations/003_commerce.sql`
+4. `supabase/migrations/004_operations_commerce.sql`
+
+Load `supabase/seed/catalog.sql` when you want the clearly labelled demonstration catalogue. For email sign-in, configure the Supabase email template to include `{{ .Token }}`. Assign administrator access through a trusted database operator. Review and approve seller applications before publishing submitted listings.
+
+Product images support Supabase Storage URLs. Private seller documents are validated as PDFs before upload and remain in private storage. Row Level Security scopes customer, seller and administrator data.
+
+## Payments and fulfilment
+
+Sandbox checkout is the default. It stores local simulated receipts, includes a test decline path, and must not be presented as a real payment or real fulfilment order.
+
+To test Razorpay, configure the test key ID, API secret and webhook secret. Set `COMMERCE_MODE=razorpay` and point the `payment.captured` and `order.paid` webhook events to `/api/commerce/webhook`. Test successful, failed and repeated callbacks before enabling live credentials.
+
+Before accepting real orders, set up delivery fees and PIN coverage, confirm harvest and inventory details with growers, and publish accurate merchant policies, support details and customer consent language. COD remains disabled until enabled in store settings.
+
+## Quality checks
+
+```bash
+npm run typecheck
+npm run lint
+npm test
+npm run build
+```
+
+Prior demo QA recorded a passing production build, strict TypeScript, ESLint and ten automated checks. Edge browser QA covered six viewport widths from 360px to 1920px, image loading, pack selection, persisted cart state, checkout validation, sandbox payment decline and a successful test receipt. See [production verification status](MEMORY.md#current-evidence) for checks pending on the delivery repository.
+
+All four SQL migrations and the seed catalogue were also applied in an isolated PostgreSQL-compatible test database. Seller data isolation and restricted administrator access were verified. Hosted Supabase email delivery, real Storage uploads and Razorpay webhook delivery require credentials and an environment-specific deployment test. Lighthouse scores have not been measured.
+
+## Photography and type
+
+The artwork in `public/images` is generated editorial photography for development and brand review. Replace it with approved images of the actual grower, orchard, fruit and packing before making sourcing or quality claims. Use `public/images/ART-DIRECTION.md` as the asset brief. The submitted logo lives in `public/brand/mango-nation.webp`. Self-hosted Fraunces and Manrope font assets and their licences are in `public/fonts`.
+
+## Deploying to Vercel
+
+The live storefront link above points to the existing demo. For the client release, link the delivery repository to the client-controlled Vercel project and complete the [release checks](MEMORY.md#delivery-sequence-and-acceptance-criteria). After verifying staging and configuring production environment variables, deploy with the Vercel CLI:
+
+```bash
+vercel deploy --prod
+```
+
+The current deployment uses sandbox checkout. Complete Supabase and Razorpay configuration and test those integrations in the Vercel environment before accepting live customer orders.
+
+## Brand contact
+
+**Mango Nation**
+
+---
+
+Built for the love of mangoes. 🌱🥭

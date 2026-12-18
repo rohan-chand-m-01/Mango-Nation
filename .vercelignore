@@ -1,0 +1,10 @@
+node_modules
+.next
+.data
+.mango-data
+.mango-nation
+.env*
+test-results
+playwright-report
+*.tsbuildinfo
+*.log

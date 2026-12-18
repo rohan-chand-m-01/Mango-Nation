@@ -1,0 +1,7 @@
+import Link from 'next/link'
+import type { SiteSettings } from '@/lib/operations/settings'
+import { Wordmark } from './wordmark'
+export const policyNames:Record<string,string>={privacy:'Privacy policy',terms:'Terms and conditions',shipping:'Shipping policy',refunds:'Cancellation and refunds'}
+export function Footer({settings}:{settings:SiteSettings}){
+  return <footer className="brand-footer"><div className="shell"><div className="footer-top"><div><Link href="/" aria-label="Mango Nation home"><Wordmark/></Link><p>A Nation United by Mangoes.</p></div><div><h2>The orchard</h2><Link href="/shop">Shop mangoes</Link><Link href="/story">Our story</Link><Link href="/journal">Mango Journal</Link></div><div><h2>Work with us</h2><Link href="/bulk">Bulk orders</Link><Link href="/sell">Sell with us</Link><Link href="/seller">Seller dashboard</Link></div><div><h2>Customer care</h2><Link href="/account">Account &amp; orders</Link><Link href="/contact">Contact us</Link>{settings.contactEmail&&<a href={'mailto:'+settings.contactEmail}>{settings.contactEmail}</a>}{settings.phone&&<a href={"tel:"+settings.phone.replace(/[^+0-9]/g,"")}>{settings.phone}</a>}{settings.address&&<p>{settings.address}</p>}{settings.socialLinks.map(s=><a href={s.url} key={s.url} rel="noreferrer">{s.label}</a>)}</div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} Mango Nation</span><nav aria-label="Store policies">{Object.entries(policyNames).map(([slug,title])=><Link href={'/policies/'+slug} key={slug}>{title}</Link>)}</nav></div></div></footer>
+}

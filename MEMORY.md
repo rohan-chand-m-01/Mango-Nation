@@ -1,0 +1,62 @@
+# Mango Nation production delivery plan
+
+**Scope locked on 18 December 2026. Production launch is pending.** This file records the agreed scope, current evidence, open inputs, and release criteria. Update it after each milestone with the commit, environment, dated verification result, and remaining blockers. Record changes to the locked scope after the project owner agrees to them. Keep credentials, customer data, and private reports out of this public file.
+
+## Locked scope
+
+- Turn the existing Mango Nation storefront into a working online store. Customers can sign in, browse available products and pack sizes, add products to a cart, enter an Indian delivery address, pay in INR via Razorpay, and follow their orders through delivery. Preserve the existing guest path unless the client changes that requirement.
+- Make the site available across India. Confirm shipping eligibility, fees, and an estimated delivery window for the customer's PIN code before payment. Delivery availability comes from actual carrier coverage and the client's perishability rules.
+- Give authorized staff an admin dashboard for product names, photos and image order, regular and sale prices, stock, orders, and fulfilment. Show website usage and commerce performance with date filters.
+- Use the existing Next.js and TypeScript app, Supabase PostgreSQL, Auth and Storage, and Razorpay Checkout. Use Vercel for staging and production and the client's `.in` domain for the public launch. Keep Git changes in [rohan-chand-m-01/Mango-Nation](https://github.com/rohan-chand-m-01/Mango-Nation).
+- Interpret the peak target as 500–1,000 concurrently active users. Complete staging load tests and a defensive security review after the core features are integrated. Complete production SEO after commerce and the canonical domain are stable.
+
+## Current evidence
+
+The starting checkout at `93f2dfa` already has a catalog, account and admin screens, email OTP sign-in code, cart and order flows, a local SQLite sandbox, Razorpay order and webhook code, and Supabase migrations `001`–`004`. Admin workflows already cover catalog data, photos, pack prices, coupons, inventory and manual fulfilment. It also has order metrics, PIN-prefix delivery rules, a tracking timeline, a sitemap and robots rules.
+
+The app still needs carrier-backed serviceability and tracking, catalog-level sale pricing, visitor and checkout analytics, and confirmation of hosted Auth, Storage, payment, and fulfilment behavior. The existing checkout accepts a syntactically valid PIN when its prefix list is empty. Fail closed for production checkout until coverage is configured. Review sample photos, product claims, inventory, contact details and policy content with the client before publication. `npm ci` with npm 11.6.2 failed on dependency and lockfile consistency at the starting checkout. Restore a reproducible default install and confirm it in CI during Phase 1.
+
+On 18 December 2026, the local compatibility install (`npm ci --legacy-peer-deps`) succeeded. Typecheck, lint, all 10 automated tests and the production build passed on Node.js 24.11.1. Hosted integrations, physical delivery, live deployment, load testing, the launch security review and the final SEO checks remain pending.
+
+## Delivery sequence and acceptance criteria
+
+1. **Baseline and environments.** Make a clean install reproducible and run typecheck, lint, unit tests, SQL checks, browser smoke tests and a production build. Establish a Vercel staging environment with isolated Supabase data, email and Storage settings, test integrations and redacted logs. Track migrations in Git and verify a fresh migration plus an upgrade from `001`–`004`. Configure production separately with dedicated secrets and restrict staging access and indexing. [Supabase production checklist](https://supabase.com/docs/guides/deployment/going-into-prod)
+2. **Accounts, storefront and administration.** Verify sign-in, session expiry, sign-out, saved addresses, receipts and user-scoped order history. Verify staff can edit a product name and replace or reorder its photos, set a regular and sale price, and change stock. Price and availability updates must reach product pages, cart and checkout, with historical order totals preserved. Use integer paise and server-side price validation. Validate image type, size and role on upload and record sensitive staff changes in an audit trail. Publish client-approved catalog data and assets.
+3. **Checkout and payments.** Create orders on the server with atomic stock reservation and idempotent retries. Verify the provider order, amount, currency, capture state and signatures server-side. Persist and deduplicate signed Razorpay webhook events, tolerate reordered delivery, release expired reservations, and reconcile late or mismatched payments before fulfilment. Test success, failure, abandonment, replay, payment timeout, competing orders for the final unit, and authorized cancellation and refunds with recorded state. A repeated request or event must leave one order and one correct set of payment, inventory and fulfilment effects. Keep card handling in Razorpay Checkout and store only the references needed for reconciliation. [Razorpay Standard Checkout](https://github.com/razorpay/markdown-docs/blob/master/payments/payment-gateway/web-integration/standard.md) · [Razorpay webhook validation](https://github.com/razorpay/markdown-docs/blob/master/webhooks/validate-test.md)
+4. **Delivery and customer communication.** Select a carrier or aggregator that accepts fresh produce and supports the client's origin PIN and delivery rules. Use serviceability, pack weight, quotes and ETA at checkout. Create a shipment only after confirmed payment, record carrier identifiers, handle retries safely, and update the customer timeline through pickup, transit, delivery and exceptions. Send confirmations and tracking updates. Verify serviceable and unsupported PINs, delayed or failed delivery, refunds where applicable, and at least one client-approved order from payment through physical delivery before public launch.
+5. **Usage analytics.** Provide date-filtered page views, visits, product views, cart additions, checkout starts, paid orders and conversion. Define conversion against visits for the selected period, with paid orders based on backend payment state. Use aggregate reporting and keep names, emails, phones and addresses out of events. Confirm tracking and consent choices with the client. Verify controlled test traffic and payment counts against dashboard totals.
+6. **Security and load gates.** Review authentication, admin MFA and provisioning, authorization across customer accounts and roles, Supabase RLS and Storage policies, uploads, rate limits, dependency findings, secret handling, log redaction, backups and recovery. Exercise these controls with defensive checks on staging. Release requires zero open critical or high-severity findings affecting the deployed app. Run realistic browsing, sign-in, cart, checkout and webhook traffic at 500 then 1,000 concurrent simulated users on production-like staging with a sustained peak and a ramp. Use provider stubs for bulk traffic and verify the real providers separately in test mode. Initial performance criteria are a 20-minute peak at 1,000 concurrent users, under 1% unexpected application errors, p95 under 500 ms for catalog APIs and under 2 s for app-owned checkout operations excluding external provider latency. Confirm the workload mix and latency criteria with the client before testing. Record saturation, resource use and any order, stock or payment inconsistencies, then fix and rerun any failed gate. [OWASP ASVS](https://owasp.org/projects/asvs) · [Supabase production security checklist](https://supabase.com/docs/guides/security/production-checklist)
+7. **Production release and SEO.** Link the delivery repository to the client-controlled Vercel project, verify `.in` DNS and HTTPS, and choose one apex or `www` canonical with redirects. Verify live keys and callbacks and complete a controlled payment and order smoke test. After features and the canonical URL are stable, review indexable pages, unique metadata, product and offer structured data, sitemap, robots rules, redirects, image alt text and mobile performance. Verify the domain in Search Console and submit the production sitemap. Keep account, administrative, checkout and receipt pages out of search. Document rollback, monitoring, support ownership and fulfilment procedures before enabling general orders. [Vercel custom domains](https://vercel.com/docs/domains/working-with-domains/add-a-domain) · [Google ecommerce SEO](https://developers.google.com/search/docs/specialty/ecommerce)
+
+## Inputs still open
+
+| Input | Needed for |
+| --- | --- |
+| Client-selected Supabase project and staging setup, plus a client-controlled Vercel project | Hosted integration tests and deployments. The Supabase plugin is installed. Project access is pending. |
+| Razorpay test and live merchant accounts, webhook access, and refund permissions | Payment verification and rollout. Keep live credentials in the deployment environment. |
+| Carrier or aggregator account, pickup PIN, packing and dispatch limits, shipping fees, coverage and delivery windows | Accurate shipping quotes and fulfilment. Confirm supported PINs before accepting payment. |
+| Approved inventory, pack sizes, regular and sale prices, photographs, tax and invoice requirements, support details and policies | Accurate listings, receipts and customer commitments. Keep COD disabled unless approved. |
+| Exact `.in` domain, DNS access, and analytics and consent decisions | Launch, usage reports and search indexing. |
+
+## Local Git exclusions
+
+The tracked `.gitignore` was removed as requested. This checkout uses `.git/info/exclude` for local files. Git exclusions in that location are per checkout. For a fresh clone, put the following patterns in its `.git/info/exclude` before creating local configuration or running the app. Stage specific paths and review staged changes before pushing.
+
+```gitignore
+node_modules/
+.next/
+out/
+.env*
+!.env.example
+*.tsbuildinfo
+next-env.d.ts
+test-results/
+playwright-report/
+.data/
+.mango-data/
+.mango-nation/
+.local/
+artifacts/
+*.log
+.vercel/
+```
