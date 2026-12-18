@@ -82,6 +82,8 @@ The pickup PIN is still unconfirmed. Until it is set in Admin → Store settings
 
 Staging SQL returned 3–4 days for 600067 and 601201 without a pickup PIN, and 4–5 days for the illustrative 600067 to 110001 distance. The database rejected an invalid PIN and an unconfigured express option. The client still needs to confirm the pickup PIN, actual carrier coverage and location and weight-based charges. Current checkout uses the existing flat ₹80 standard charge and free shipping threshold of ₹1,500. These are provisional settings.
 
+Commit `40e206e` reached READY on Vercel. The staging delivery endpoint returned the provisional 3–4 day message for 600067, 601201, 110001 and 560001. Local typecheck, lint, production build and the delivery settings test passed. No physical shipment was tested.
+
 ## Delivery sequence and acceptance criteria
 
 1. **Baseline and environments.** Make a clean install reproducible and run typecheck, lint, unit tests, SQL checks, browser smoke tests and a production build. Establish a Vercel staging environment with isolated Supabase data, email and Storage settings, test integrations and redacted logs. Track migrations in Git and verify a fresh migration plus an upgrade from `001`–`004`. Configure production separately with dedicated secrets and restrict staging access and indexing. [Supabase production checklist](https://supabase.com/docs/guides/deployment/going-into-prod)
