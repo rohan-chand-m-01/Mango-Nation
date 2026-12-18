@@ -8,6 +8,11 @@ export const defaultDelivery: DeliverySettings = {
 export class CheckoutError extends Error {
   constructor(message: string, public status = 400) { super(message); }
 }
+export const MAX_ORDER_WEIGHT_GRAMS = 2_000_000;
+export function checkOrderWeight(weightGrams: number) {
+  if (weightGrams > MAX_ORDER_WEIGHT_GRAMS)
+    throw new CheckoutError("Orders over 2,000 kg need a bulk enquiry.");
+}
 export function canDeliver(pin: string, settings: DeliverySettings) {
   return /^[1-9]\d{5}$/.test(pin) && (!settings.pinPrefixes.length || settings.pinPrefixes.some(prefix => pin.startsWith(prefix)));
 }

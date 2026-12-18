@@ -96,6 +96,12 @@ Typecheck, lint and production build passed. Local Edge navigation reached the a
 
 **Owner-selected orchard artwork on 18 December 2026.** Replaced the hand-free crop in the sign-in panel, homepage, story and journal with the supplied image, optimized as `public/images/orchard-harvest.webp`. The source PNG remains unchanged. Typecheck, lint and production build passed.
 
+**Client decisions and local performance check on 18 December 2026.** The client deferred location and weight-based shipping charges. Existing flat staging charges remain in place. The client confirmed courier coverage and damaged-mango replacement in principle. The actual coverage list and replacement conditions have yet to be supplied. The confirmed maximum order weight is 2,000 kg. Checkout quotes now reject larger orders and direct customers to bulk enquiries.
+
+The local-only `scripts/local-visitor-load.mjs` benchmark ran a 10-second ramp and 30-second peak at each level, with 1–3 second pauses between public page views. At 500 simulated visitors it returned 8,889/8,889 HTTP 200 responses with 21 ms full-response p95. At 1,000 it returned 17,738/17,738 with 41 ms p95. The separate simultaneous-request burst still stopped at 500 with 18 local connection refusals. These results cover local public pages only. They do not establish the 20-minute staging target or authenticated checkout capacity. The independent security release review remains outstanding.
+
+Typecheck, lint, production build and the order-weight and delivery-settings tests passed.
+
 ## Delivery sequence and acceptance criteria
 
 1. **Baseline and environments.** Make a clean install reproducible and run typecheck, lint, unit tests, SQL checks, browser smoke tests and a production build. Establish a Vercel staging environment with isolated Supabase data, email and Storage settings, test integrations and redacted logs. Track migrations in Git and verify a fresh migration plus an upgrade from `001`–`004`. Configure production separately with dedicated secrets and restrict staging access and indexing. [Supabase production checklist](https://supabase.com/docs/guides/deployment/going-into-prod)
@@ -113,7 +119,8 @@ Typecheck, lint and production build passed. Local Edge navigation reached the a
 | Separate Razorpay Live Mode credentials and webhook | Configure after merchant activation and website verification at launch. Store secrets in the corresponding Vercel environment. |
 | Production email sender | Configure the client-controlled sender for live email OTP. Staging uses Resend SMTP. |
 | Isolated production Supabase and Vercel configuration | Final launch with approved catalog data and dedicated live credentials. The linked Vercel and Supabase projects currently serve staging with demo data. |
-| Courier or aggregator approved for fresh mangoes, registered pickup address and PIN, parcel weights and dimensions, dispatch constraints and maximum transit time, coverage, rates and delivery windows | Load approved routes, calculate shipping, and verify the physical delivery flow. For automation, also obtain sandbox credentials, a pickup location ID, and tracking API or webhook access. |
+| Courier coverage list, dispatch constraints and delivery windows | Confirm actual routes and verify physical delivery. Pickup PINs 600067 and 601201 are confirmed. Location and weight-based charges are deferred. Live tracking integration is deferred. |
+| Damaged-mango replacement conditions | Replacement is approved in principle. The client still needs to provide the reporting period and conditions. |
 | Approved inventory, pack sizes, regular and sale prices, photographs, tax and invoice requirements, support details and policies | Accurate listings, receipts and customer commitments. Keep COD disabled unless approved. |
 | Exact `.in` domain and DNS access | Defer to the final production release and SEO phase. Use the Vercel staging URL for integration work. |
 | Analytics retention and production consent wording | Confirm the retention period and approve the production consent and privacy wording. Staging analytics are opt-in and use random visit identifiers. |

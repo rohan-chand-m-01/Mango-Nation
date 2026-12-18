@@ -3,7 +3,7 @@ import { isSameOrigin } from "@/lib/origin";
 import { z } from "zod";
 import { getBaseProducts } from "@/lib/catalog/data";
 import { serviceClient } from "@/lib/operations/auth";
-import { canDeliver, defaultDelivery, CheckoutError, totals } from "./pricing";
+import { canDeliver, checkOrderWeight, defaultDelivery, CheckoutError, totals } from "./pricing";
 import { keyHash, localLimit, sandboxSold } from "./sandbox";
 import { deliveryWindowText, type Delivery, type DeliveryAvailability, type DeliverySettings, type Quote } from "./types";
 import type { quoteSchema } from "./validation";
@@ -60,11 +60,13 @@ export async function quoteCart(input: z.infer<typeof quoteSchema>) {
   const paymentMode = mode();
   const [products, settings] = await Promise.all([getBaseProducts(), deliverySettings()]);
   const catalogStock = new Map<string, number>();
+  let weightGrams = 0;
   const variants = products.flatMap(p => p.variants.map(v => ({ p, v })));
   const lines = input.lines.map(line => {
     const match = variants.find(({ v }) => v.id === line.variantId);
     if (!match) throw new CheckoutError("A variety in your bag is unavailable. Remove it to continue.", 409);
     const { p, v } = match;
+    weightGrams += v.weightGrams * line.quantity;
     catalogStock.set(v.id, v.stock);
     return {
       variantId: v.id, productSlug: p.slug, name: p.name, image: p.image, weight: v.label,
@@ -72,6 +74,7 @@ export async function quoteCart(input: z.infer<typeof quoteSchema>) {
       available: Math.max(0, v.stock - (paymentMode === "sandbox" ? sandboxSold(v.id) : 0)),
     };
   });
+  checkOrderWeight(weightGrams);
   let percent = 0;
   if (input.coupon) {
     const client = adminDb();
