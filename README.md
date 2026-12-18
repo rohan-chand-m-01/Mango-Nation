@@ -93,6 +93,7 @@ Create a Supabase project, configure the environment variables, and apply migrat
 7. `supabase/migrations/20261218055855_preserve_account_roles.sql`
 8. `supabase/migrations/20261218060925_reconcile_razorpay_webhooks.sql`
 9. `supabase/migrations/20261218062816_pin_serviceability_and_tracking.sql`
+10. `supabase/migrations/20261218065207_website_analytics.sql`
 
 Load `supabase/seed/catalog.sql` for the demonstration catalogue. For staging email sign-in, set the Supabase Auth Site URL to `https://mango-nation-staging.vercel.app`, enable the Email provider, and configure custom SMTP. Then put `{{ .Token }}` in the Magic Link or OTP email template so the login form receives a numeric code. The staging Free-plan project uses the default link template until a custom sender is configured. Assign administrator access through a trusted database operator after the designated account verifies its email. Review and approve seller applications before publishing submitted listings. [Supabase email OTP](https://supabase.com/docs/guides/auth/auth-email-passwordless) · [Email template requirements](https://supabase.com/docs/guides/auth/auth-email-templates) · [Custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp)
 
@@ -117,6 +118,12 @@ In **Admin → Delivery PIN codes**, enter each courier-approved destination PIN
 Under **Admin → Orders**, mark a confirmed order packed, then shipped with the carrier name and tracking number, then delivered. Customers can see these updates on their private order receipt or in account history. Staff enter updates manually until a courier integration is connected.
 
 Before accepting real orders, confirm that the courier accepts fresh mangoes from the registered pickup location, load its approved coverage, and verify shipping fees and delivery windows for the packed products. Confirm harvest and inventory details with growers and publish approved merchant policies, support details and customer consent language. COD remains disabled until enabled in store settings.
+
+## Website and checkout analytics
+
+Open **Admin → Website and checkout analytics** and select up to 90 calendar days in India Standard Time. Traffic counts visits that choose **Allow analytics**. A visit uses a random identifier stored in the current browser tab and expires after 30 minutes without a recorded event. Product views count toward page views, and checkout starts count once per visit. The footer lets visitors change their preference.
+
+Paid orders count distinct orders with a recorded Razorpay capture, including orders later refunded. A visit converts if a Razorpay capture attributed to that visit is recorded within the same report range. The aggregate report is admin-only. Analytics events contain no contact details, delivery addresses, full URLs or search parameters.
 
 ## Quality checks
 

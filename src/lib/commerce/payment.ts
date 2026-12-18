@@ -57,10 +57,10 @@ async function reserve(input: OrderRequest, userId: string | null) {
   const db = requireDb();
   const cleanup = await db.rpc("expire_commerce_orders");
   if (cleanup.error) throw new CheckoutError("Inventory is temporarily unavailable.", 503);
-  const { data: id, error } = await db.rpc("reserve_commerce_order", {
+  const { data: id, error } = await db.rpc("reserve_measured_order", {
     p_request: input.requestId, p_hash: keyHash(input.accessKey), p_fingerprint: fingerprint(input), p_user: userId,
     p_address: input.address, p_lines: input.lines, p_delivery: input.delivery, p_method: input.method,
-    p_coupon: input.coupon, p_expected: input.expectedTotal,
+    p_coupon: input.coupon, p_expected: input.expectedTotal, p_visit: input.analyticsVisit ?? null,
   });
   if (error) {
     const messages: Record<string, string> = {

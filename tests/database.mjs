@@ -40,7 +40,7 @@ try {
   await db.query("insert into sellers(id,user_id,application_id,name,location) values($1,$1,$1,'Farm','India')",[id])
   await db.query("insert into roles values($1,'seller') on conflict do nothing",[id])
  }
- await db.exec("grant select on all tables in schema public to authenticated; set role authenticated")
+ await db.exec("set role authenticated")
  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[ids[0]])
  assert.deepEqual((await db.query('select user_id from sellers')).rows,[{user_id:ids[0]}])
  assert.deepEqual((await db.query('select id from profiles')).rows,[{id:ids[0]}])
@@ -149,4 +149,45 @@ try {
  assert.equal((await timeline()).rows.length,0)
  await assert.rejects(mark('delivered'),/Forbidden/)
  console.log('Exact PIN enforcement, delivery window snapshot, and role-scoped shipment tracking passed.')
+
+ const report=(from,to)=>db.query("select public.website_analytics($1::date,$2::date) as report",[from,to]).then(r=>r.rows[0].report)
+ await assert.rejects(report('2026-01-01','2026-01-01'),/permission denied/)
+ await assert.rejects(db.query('select * from public.website_events'),/permission denied/)
+ await db.exec('reset role; set role service_role')
+ const {rows:[{today}]}=await db.query("select (now() at time zone 'Asia/Kolkata')::date::text as today")
+ const visit='00000000-0000-4000-8000-000000000021'
+ const otherVisit='00000000-0000-4000-8000-000000000022'
+ const record=(number,kind,visitor=visit)=>db.query('select public.record_website_event($1,$2,$3)',[
+  '00000000-0000-4000-8000-0000000000'+number,visitor,kind,
+ ])
+ await record(31,'page_view')
+ await record(31,'page_view')
+ await record(32,'product_view')
+ await record(33,'cart_add')
+ await record(34,'checkout_start')
+ await record(35,'checkout_start')
+ await record(36,'page_view',otherVisit)
+ const measured=(visitor)=>db.query(`select public.reserve_measured_order(
+  '00000000-0000-4000-8000-000000000023','measured key','measured fingerprint',null,$1,$2,'standard','razorpay','',76000,$3) as id`,
+ [reservationArgs[3],reservationArgs[4],visitor]).then(r=>r.rows[0])
+ const measuredOrder=await measured(visit)
+ assert.deepEqual(await measured(otherVisit),measuredOrder)
+ assert.equal((await db.query('select analytics_visit_id from public.orders where id=$1',[measuredOrder.id])).rows[0].analytics_visit_id,visit)
+ const pendingReport=await report(today,today)
+ assert.deepEqual(pendingReport,{
+  pageViews:3,visits:2,productViews:1,cartAdds:1,checkoutStarts:1,paidOrders:2,convertedVisits:0,
+  days:[{day:today,pageViews:3,visits:2,paidOrders:2}],
+ })
+ await db.query("update public.orders set provider_order_id='order_measured' where id=$1",[measuredOrder.id])
+ await db.query("select public.capture_commerce_payment('order_measured','pay_analytics',76000)")
+ const captured=await report(today,today)
+ assert.equal(captured.paidOrders,3)
+ assert.equal(captured.convertedVisits,1)
+ assert.deepEqual(captured.days,[{day:today,pageViews:3,visits:2,paidOrders:3}])
+ await db.exec('reset role')
+ await db.query("update public.website_events set created_at='2026-11-21T18:30:00Z' where visit_id=$1",[otherVisit])
+ assert.equal((await report('2026-11-21','2026-11-21')).visits,0)
+ assert.equal((await report('2026-11-22','2026-11-22')).visits,1)
+ await assert.rejects(report('2026-01-01','2026-05-01'),/Invalid analytics range/)
+ console.log('Analytics access, event deduplication, India date boundaries and capture-based conversion passed.')
 } catch(e){console.error(e.message);process.exitCode=1} finally{await db.close()}

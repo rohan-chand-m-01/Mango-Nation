@@ -8,6 +8,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, CreditCard, LockKeyhole, Truck } from "lucide-react";
 import { addressSchema, pinSchema, states } from "@/lib/commerce/validation";
+import { currentAnalyticsVisit } from "@/lib/analytics/browser";
 import { useBag } from "@/lib/commerce/bag";
 import { useQuote, commercePost } from "@/lib/commerce/client";
 import { money, type Delivery, type DeliveryAvailability, type Address, type Method } from "@/lib/commerce/types";
@@ -93,7 +94,9 @@ export function CheckoutContent({ initialEmail = "" }: { initialEmail?: string }
     try {
       const keys = requestKeys(await inputFingerprint(input));
       if (method === "razorpay") await loadCheckout();
-      const result = await commercePost<StartResult>("order", { ...input, ...keys, simulateDecline: method === "sandbox" && decline });
+      const result = await commercePost<StartResult>("order", {
+        ...input, ...keys, analyticsVisit: currentAnalyticsVisit(), simulateDecline: method === "sandbox" && decline,
+      });
       if (result.complete) { finish(result.id); return; }
       if (!window.Razorpay || !result.keyId || !result.providerOrderId || !result.amount) throw new Error("Payment setup could not be completed.");
       setPendingId(result.id);
