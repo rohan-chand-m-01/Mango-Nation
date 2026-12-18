@@ -14,7 +14,7 @@
 .ops-mfa-secret{display:block;max-width:100%;overflow-wrap:anywhere;padding:.6rem;background:#f2f0e3;font-size:.95rem;letter-spacing:.08em;user-select:all}
 
 .signin-page{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr);align-items:stretch;gap:0;max-width:1000px;min-height:0;margin:clamp(24px,5vw,72px) auto;padding:0;border:1px solid #dbd8c6;border-radius:16px;overflow:hidden;box-shadow:0 16px 45px #213d2312}
-.signin-intro{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;min-height:380px;padding:clamp(28px,5vw,64px);color:#fffdf6;background:linear-gradient(135deg,#173d29e8,#173d29a8),url("/images/orchard-grove.webp") center/cover}
+.signin-intro{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;min-height:380px;padding:clamp(28px,5vw,64px);color:#fffdf6;background:linear-gradient(135deg,#173d29e8,#173d29a8),url("/images/orchard-harvest.webp") 75% center/cover}
 .signin-brand,.signin-benefits li,.welcome-actions{display:flex;align-items:center;gap:.65rem}
 .signin-brand{font-size:.85rem;font-weight:700;letter-spacing:.06em}
 .signin-intro h1{font-size:clamp(2.5rem,4.5vw,4rem);line-height:1.05;margin:18px 0 12px}
