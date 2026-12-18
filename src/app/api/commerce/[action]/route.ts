@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { getProducts } from "@/lib/catalog/data";
+import { isAdminOnly } from "@/lib/operations/access";
 import { getIdentity } from "@/lib/operations/auth";
 import { canDeliver, CheckoutError } from "@/lib/commerce/pricing";
 import { receiveWebhook, startOrder, verifyCallback, verifySchema } from "@/lib/commerce/payment";
@@ -13,7 +14,7 @@ const response = (data: unknown) => Response.json(data, { headers: { "Cache-Cont
 
 async function getBag() {
   const user = await getIdentity();
-  if (!user) return { user: null };
+  if (!user || isAdminOnly(user.roles)) return { user: null };
   const db = requireDb();
   const [cart, wishes, products] = await Promise.all([
     db.from("carts").select("revision,cart_items(variant_id,quantity)").eq("user_id", user.id).maybeSingle(),
@@ -35,6 +36,7 @@ const saveSchema = z.object({
 async function saveBag(body: unknown) {
   const user = await getIdentity();
   if (!user) throw new CheckoutError("Sign in to save your bag.", 401);
+  if (isAdminOnly(user.roles)) throw new CheckoutError("Saved bags are unavailable for administrator accounts.", 403);
   const parsed = saveSchema.parse(body);
   const { data, error } = await requireDb().rpc("save_commerce_bag", { p_user: user.id, p_revision: parsed.revision, p_lines: parsed.lines, p_slugs: parsed.wishlist });
   if (error) throw new CheckoutError(error.message === "bag_changed" ? "Your bag changed on another device." : "Your bag could not be synchronized.", error.message === "bag_changed" ? 409 : 503);

@@ -90,10 +90,13 @@ Create a Supabase project, configure the environment variables, and apply migrat
 4. `supabase/migrations/004_operations_commerce.sql`
 5. `supabase/migrations/20261218023630_restrict_anonymous_role_helpers.sql`
 6. `supabase/migrations/20261218032830_add_variant_regular_price.sql`
+7. `supabase/migrations/20261218055855_preserve_account_roles.sql`
 
 Load `supabase/seed/catalog.sql` for the demonstration catalogue. For staging email sign-in, set the Supabase Auth Site URL to `https://mango-nation-staging.vercel.app`, enable the Email provider, and configure custom SMTP. Then put `{{ .Token }}` in the Magic Link or OTP email template so the login form receives a numeric code. The staging Free-plan project uses the default link template until a custom sender is configured. Assign administrator access through a trusted database operator after the designated account verifies its email. Review and approve seller applications before publishing submitted listings. [Supabase email OTP](https://supabase.com/docs/guides/auth/auth-email-passwordless) · [Email template requirements](https://supabase.com/docs/guides/auth/auth-email-templates) · [Custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp)
 
 Product images support Supabase Storage URLs. Private seller documents are validated as PDFs before upload and remain in private storage. Row Level Security scopes customer, seller and administrator data.
+
+Accounts assigned only the `admin` role use the admin workspace. The customer account and checkout pages route those sessions to `/admin`, and the order API rejects purchases from those sessions. A trusted database operator can change roles independently of the sign-in account and order records.
 
 In **Admin → Pack sizes**, enter the price customers pay as the selling price. For a sale, also enter the higher regular price to display it crossed out next to the selling price. All admin price fields use paise. Leave the regular price blank to show a single price.
 

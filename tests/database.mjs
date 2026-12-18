@@ -62,4 +62,13 @@ try {
  await assert.rejects(db.query('update public.product_variants set regular_price_paise=45000 where id=$1',[salePack.id]),/product_variants_regular_price_above_sale/)
  await db.query('update public.product_variants set regular_price_paise=null where id=$1',[salePack.id])
  console.log('Sale pricing, stock creation and the database price constraint passed.')
+
+ await db.exec('reset role')
+ const adminId='00000000-0000-4000-8000-000000000003'
+ await db.query('insert into auth.users(id,email) values($1,$2)',[adminId,'staff@example.com'])
+ assert.deepEqual((await db.query('select role from public.roles where user_id=$1',[adminId])).rows,[{role:'customer'}])
+ await db.query("update public.roles set role='admin' where user_id=$1",[adminId])
+ await db.query('update auth.users set email_confirmed_at=now() where id=$1',[adminId])
+ assert.deepEqual((await db.query('select role from public.roles where user_id=$1',[adminId])).rows,[{role:'admin'}])
+ console.log('Auth profile updates preserve the assigned admin-only role.')
 } catch(e){console.error(e.message);process.exitCode=1} finally{await db.close()}

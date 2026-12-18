@@ -2,6 +2,7 @@ import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { z } from "zod";
+import { isAdminOnly } from "@/lib/operations/access";
 import { getIdentity } from "@/lib/operations/auth";
 import { canDeliver, CheckoutError } from "./pricing";
 import { mode, quoteCart, requireDb } from "./server";
@@ -66,8 +67,10 @@ async function authorizeReceipt(id: string, key: string) {
   (await cookies()).set("mn-order-" + id, key, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/order/" + id, maxAge: 60 * 60 * 24 * 30 });
 }
 export async function startOrder(input: OrderRequest) {
+  const user = await getIdentity();
+  if (isAdminOnly(user?.roles)) throw new CheckoutError("Checkout is unavailable for administrator accounts.", 403);
+  const userId = user?.id ?? null;
   const live = mode() === "razorpay";
-  const userId = (await getIdentity())?.id ?? null;
   if ((!live && input.method !== "sandbox") || (live && input.method === "sandbox")) throw new CheckoutError("That payment method is unavailable.");
   if (!live) {
     let order = existingDemo(input, userId);

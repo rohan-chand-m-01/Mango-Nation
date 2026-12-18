@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { getIdentity,serviceClient,sessionClient } from "./auth";
+import { canAccess } from "./access";
 import { ApiError } from "./persistence";
 import { resources } from "./resources";
 import { address,deliverySchema,field,listing,phone,profile } from "./validation";
@@ -8,7 +9,7 @@ import { storefrontSchema } from "./settings";
 export async function authorize(area:"account"|"seller"|"admin"){
  const user=await getIdentity(),db=await sessionClient();
  if(!user||!db)throw new ApiError(401,"Sign in to continue.");
- if(area!=="account"&&!user.roles.includes(area))throw new ApiError(403,"This workspace requires an authorised account.");
+ if(!canAccess(area,user.roles))throw new ApiError(403,"This workspace requires an authorised account.");
  return {user,db};
 }
 function checked(result:{error:{code?:string;message:string}|null}){
