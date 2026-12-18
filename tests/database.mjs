@@ -71,4 +71,38 @@ try {
  await db.query('update auth.users set email_confirmed_at=now() where id=$1',[adminId])
  assert.deepEqual((await db.query('select role from public.roles where user_id=$1',[adminId])).rows,[{role:'admin'}])
  console.log('Auth profile updates preserve the assigned admin-only role.')
+
+ const checkoutPack='a3000000-0000-4000-8000-000000000002'
+ const reservationArgs=[
+  '00000000-0000-4000-8000-000000000010','access hash','checkout fingerprint',
+  JSON.stringify({email:'shopper@example.com',pin:'600001'}),
+  JSON.stringify([{variantId:checkoutPack,quantity:1}]),
+ ]
+ const reserve=()=>db.query(`select public.reserve_commerce_order(
+  $1,$2,$3,null,$4,$5,'standard','razorpay','',76000) as order_id`,reservationArgs)
+ const {rows:[reservation]}=await reserve()
+ await db.query("update public.orders set provider_order_id='order_test' where id=$1",[reservation.order_id])
+ const event=(id,type,payment,amount,refund=null,status=null)=>db.query(
+  "select public.apply_razorpay_webhook($1,$2,'order_test',$3,$4,$5,$6) as applied",
+  [id,type,payment,amount,refund,status],
+ )
+ const orderStatus=async()=>(await db.query('select status from public.orders where id=$1',[reservation.order_id])).rows[0].status
+ await event('event_failed','payment.failed','pay_declined',76000)
+ assert.equal(await orderStatus(),'awaiting_payment')
+ assert.deepEqual((await reserve()).rows,[reservation])
+ await event('event_captured','payment.captured','pay_paid',76000)
+ assert.equal((await event('event_captured','payment.captured','pay_paid',76000)).rows[0].applied,false)
+ await event('event_paid','order.paid','pay_paid',76000)
+ assert.equal(await orderStatus(),'confirmed')
+ assert.equal((await db.query('select count(*)::int as count from public.payments where order_id=$1',[reservation.order_id])).rows[0].count,1)
+
+ await event('event_partial','refund.processed','pay_paid',10000,'rfnd_partial','processed')
+ await event('event_partial_created','refund.created','pay_paid',10000,'rfnd_partial','pending')
+ assert.equal((await db.query("select status from public.refunds where provider_refund_id='rfnd_partial'")).rows[0].status,'processed')
+ await assert.rejects(event('event_excess','refund.processed','pay_paid',67000,'rfnd_excess','processed'),/refund_amount_mismatch/)
+ assert.equal((await db.query("select count(*)::int as count from public.razorpay_webhook_events where event_id='event_excess'")).rows[0].count,0)
+ await event('event_balance','refund.processed','pay_paid',66000,'rfnd_balance','processed')
+ assert.equal(await orderStatus(),'cancelled')
+ assert.equal((await db.query("select status from public.payments where provider_payment_id='pay_paid'")).rows[0].status,'refunded')
+ console.log('Decline, retry, webhook deduplication and out-of-order refund handling passed.')
 } catch(e){console.error(e.message);process.exitCode=1} finally{await db.close()}

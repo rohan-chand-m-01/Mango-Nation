@@ -91,6 +91,7 @@ Create a Supabase project, configure the environment variables, and apply migrat
 5. `supabase/migrations/20261218023630_restrict_anonymous_role_helpers.sql`
 6. `supabase/migrations/20261218032830_add_variant_regular_price.sql`
 7. `supabase/migrations/20261218055855_preserve_account_roles.sql`
+8. `supabase/migrations/20261218060925_reconcile_razorpay_webhooks.sql`
 
 Load `supabase/seed/catalog.sql` for the demonstration catalogue. For staging email sign-in, set the Supabase Auth Site URL to `https://mango-nation-staging.vercel.app`, enable the Email provider, and configure custom SMTP. Then put `{{ .Token }}` in the Magic Link or OTP email template so the login form receives a numeric code. The staging Free-plan project uses the default link template until a custom sender is configured. Assign administrator access through a trusted database operator after the designated account verifies its email. Review and approve seller applications before publishing submitted listings. [Supabase email OTP](https://supabase.com/docs/guides/auth/auth-email-passwordless) · [Email template requirements](https://supabase.com/docs/guides/auth/auth-email-templates) · [Custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp)
 
@@ -106,7 +107,9 @@ Sandbox checkout is the default. It stores local simulated receipts, includes a 
 
 Generate the Test Mode key pair under **Account & Settings → API Keys** in the Razorpay dashboard. Set `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` in the Vercel staging environment. Create a Test Mode webhook with a separate signing secret and set its value as `RAZORPAY_WEBHOOK_SECRET` in the same environment. [Razorpay API keys](https://razorpay.com/docs/payments/dashboard/account-settings/api-keys) · [Razorpay webhook setup](https://razorpay.com/docs/webhooks/setup-edit-payments)
 
-Set `COMMERCE_MODE=razorpay` once staging Supabase is configured. Point the `payment.captured` and `order.paid` events to the staging HTTPS URL ending in `/api/commerce/webhook`. Keep secret values in Vercel environment settings. Test successful, failed and repeated callbacks before using a separate Live Mode key pair and webhook secret in production. Complete Razorpay account activation and website verification for Live Mode. [Razorpay Standard Checkout](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps)
+Set `COMMERCE_MODE=razorpay` once staging Supabase is configured. Subscribe the HTTPS `/api/commerce/webhook` URL to `payment.captured`, `payment.failed`, `order.paid`, `refund.created`, `refund.processed`, and `refund.failed`. Keep secret values in Vercel environment settings. Test successful, failed and repeated deliveries before enabling a separate Live Mode key pair and webhook secret in production. Complete Razorpay account activation and website verification for Live Mode. [Razorpay Standard Checkout](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps)
+
+Initiate refunds in the Razorpay Dashboard and review their reconciled state in **Admin → Refunds**. A full processed refund cancels an order in the confirmed or packed stage. Review inventory separately before releasing returned or packed stock for sale. [Razorpay refund events](https://razorpay.com/docs/webhooks/refunds)
 
 Before accepting real orders, set up delivery fees and PIN coverage, confirm harvest and inventory details with growers, and publish accurate merchant policies, support details and customer consent language. COD remains disabled until enabled in store settings.
 

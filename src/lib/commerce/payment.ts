@@ -27,6 +27,18 @@ async function razor(path: string, body?: object) {
 }
 const providerOrder = z.object({ id: z.string().regex(/^order_[A-Za-z0-9]+$/), receipt: z.string(), amount: z.number().int(), currency: z.literal("INR") });
 const paymentSchema = z.object({ id: z.string().regex(/^pay_[A-Za-z0-9]+$/), order_id: z.string(), currency: z.literal("INR"), amount: z.number().int().positive(), status: z.string() });
+const refundSchema = z.object({
+  id: z.string().regex(/^rfnd_[A-Za-z0-9]+$/),
+  payment_id: paymentSchema.shape.id,
+  amount: paymentSchema.shape.amount,
+  currency: z.literal("INR"),
+  status: z.enum(["pending", "processed", "failed"]),
+});
+const paymentEventSchema = z.object({ payment: z.object({ entity: paymentSchema.extend({ order_id: z.string().nullable() }) }) });
+const refundEventSchema = paymentEventSchema.extend({
+  payment: z.object({ entity: paymentEventSchema.shape.payment.shape.entity.extend({ captured: z.boolean() }) }),
+  refund: z.object({ entity: refundSchema }),
+});
 async function providerId(id: string, amount: number) {
   let order;
   try {
@@ -115,9 +127,31 @@ export async function receiveWebhook(request: Request) {
   if (!verifySignature(body, request.headers.get("x-razorpay-signature") || "", process.env.RAZORPAY_WEBHOOK_SECRET!))
     throw new CheckoutError("Invalid signature.", 400);
   const event = z.object({ event: z.string(), payload: z.unknown() }).parse(JSON.parse(body));
-  if (event.event === "payment.captured" || event.event === "order.paid") {
-    const { payment } = z.object({ payment: z.object({ entity: paymentSchema }) }).parse(event.payload);
-    await recordCapture(payment.entity);
+  const isCapture = event.event === "payment.captured" || event.event === "order.paid";
+  const isRefund = ["refund.created", "refund.processed", "refund.failed"].includes(event.event);
+  if (!isCapture && !isRefund && event.event !== "payment.failed") return { received: true };
+
+  const eventId = z.string().trim().min(1).max(200).parse(request.headers.get("x-razorpay-event-id"));
+  const { payment: { entity: payment } } = paymentEventSchema.parse(event.payload);
+  if (!payment.order_id) return { received: true };
+  if (isCapture && payment.status !== "captured") throw new CheckoutError("Payment capture is pending.", 503);
+
+  let refund: z.infer<typeof refundSchema> | undefined;
+  if (isRefund) {
+    const payload = refundEventSchema.parse(event.payload);
+    if (!payload.payment.entity.captured) return { received: true };
+    refund = payload.refund.entity;
+    if (refund.payment_id !== payment.id) throw new CheckoutError("Refund and payment do not match.", 400);
+  }
+
+  const { error } = await requireDb().rpc("apply_razorpay_webhook", {
+    p_event_id: eventId, p_event_type: event.event, p_provider_order: payment.order_id,
+    p_payment: payment.id, p_amount: refund?.amount ?? payment.amount,
+    p_refund_id: refund?.id ?? null, p_refund_status: refund?.status ?? null,
+  });
+  if (error) {
+    console.error("Razorpay webhook could not be reconciled", { event: event.event, code: error.code });
+    throw new CheckoutError("Payment reconciliation is pending.", 503);
   }
   return { received: true };
 }

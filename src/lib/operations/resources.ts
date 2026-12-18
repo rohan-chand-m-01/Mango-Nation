@@ -5,6 +5,7 @@ export type Resource = {
 const productFields=["name","slug","variety_id","category_id","origin","region","flavor","description","sweetness","tanginess","fiber","texture","uses","season_months","featured","storage","ripening","status"];
 export const resources:Record<string,Resource>={
  orders:{label:"Orders",columns:["id","email","status","total_paise","payment_method","shipping_address","created_at"],search:"email",filter:"status",statuses:["awaiting_payment","confirmed","packed","shipped","delivered","cancelled","expired","payment_review"]},
+ refunds:{label:"Refunds",columns:["provider_refund_id","order_id","amount_paise","status","created_at"],primary:"provider_refund_id",search:"provider_refund_id",filter:"status",statuses:["pending","processed","failed"]},
  profiles:{label:"Customers",columns:["id","name","email","phone","created_at"],search:"email",edit:["name","phone"]},
  products:{label:"Products",columns:["id",...productFields],search:"name",filter:"status",statuses:["draft","pending","published","rejected"],edit:productFields,create:true,remove:true},
  product_variants:{label:"Pack sizes",columns:["id","label","product_id","weight_grams","price_paise","regular_price_paise"],search:"label",edit:["label","product_id","weight_grams","price_paise","regular_price_paise"],create:true,remove:true},
