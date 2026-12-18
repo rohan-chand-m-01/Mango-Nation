@@ -3,9 +3,9 @@ import { isSameOrigin } from "@/lib/origin";
 import { z } from "zod";
 import { getBaseProducts } from "@/lib/catalog/data";
 import { serviceClient } from "@/lib/operations/auth";
-import { defaultDelivery, CheckoutError, totals } from "./pricing";
+import { canDeliver, defaultDelivery, CheckoutError, totals } from "./pricing";
 import { keyHash, localLimit, sandboxSold } from "./sandbox";
-import type { DeliverySettings, Quote } from "./types";
+import { deliveryWindowText, type Delivery, type DeliveryAvailability, type DeliverySettings, type Quote } from "./types";
 import type { quoteSchema } from "./validation";
 
 export function mode(): Quote["mode"] {
@@ -34,6 +34,25 @@ export async function deliverySettings(): Promise<DeliverySettings> {
   const parsed = settingsSchema.safeParse(data?.value ?? {});
   if (error || !parsed.success) throw new CheckoutError("Delivery settings are temporarily unavailable.", 503);
   return { ...defaultDelivery, ...parsed.data };
+}
+
+export async function checkDelivery(pin: string, delivery: Delivery, settings?: DeliverySettings): Promise<DeliveryAvailability> {
+  const config = settings ?? await deliverySettings();
+  const unavailable = { available: false, message: "This delivery option is unavailable for this PIN code." };
+  if (!canDeliver(pin, config) || (delivery === "express" && !config.expressEnabled)) return unavailable;
+
+  const client = adminDb();
+  if (!client) {
+    if (mode() === "sandbox") return { available: true, message: "This PIN code is accepted for sandbox orders." };
+    throw new CheckoutError("Delivery is temporarily unavailable.", 503);
+  }
+  const { data, error } = await client.from("delivery_coverage").select("min_days,max_days")
+    .eq("pin", pin).eq("delivery", delivery).maybeSingle();
+  if (error) throw new CheckoutError("Delivery is temporarily unavailable.", 503);
+  if (!data) return unavailable;
+
+  const estimate = deliveryWindowText({ minDays: data.min_days, maxDays: data.max_days });
+  return { available: true, message: "Estimated delivery from order placement · " + estimate };
 }
 export async function quoteCart(input: z.infer<typeof quoteSchema>) {
   const paymentMode = mode();

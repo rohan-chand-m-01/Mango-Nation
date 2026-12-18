@@ -2,9 +2,9 @@ import { z } from "zod";
 import { getProducts } from "@/lib/catalog/data";
 import { isAdminOnly } from "@/lib/operations/access";
 import { getIdentity } from "@/lib/operations/auth";
-import { canDeliver, CheckoutError } from "@/lib/commerce/pricing";
+import { CheckoutError } from "@/lib/commerce/pricing";
 import { receiveWebhook, startOrder, verifyCallback, verifySchema } from "@/lib/commerce/payment";
-import { deliverySettings, failure, jsonBody, limit, quoteCart, requireDb } from "@/lib/commerce/server";
+import { checkDelivery, failure, jsonBody, limit, quoteCart, requireDb } from "@/lib/commerce/server";
 import { orderSchema, pinSchema, quoteSchema } from "@/lib/commerce/validation";
 
 export const runtime = "nodejs";
@@ -47,9 +47,11 @@ export async function GET(request: Request, context: Context) {
     const { action } = await context.params;
     if (action === "bag") return response(await getBag());
     if (action !== "delivery") throw new CheckoutError("Unknown request.", 404);
-    const pin = pinSchema.parse(new URL(request.url).searchParams.get("pin"));
-    const available = canDeliver(pin, await deliverySettings());
-    return response({ available, message: available ? "Delivery is available for this PIN code." : "Delivery is unavailable for this PIN code." });
+    const params = new URL(request.url).searchParams;
+    const pin = pinSchema.parse(params.get("pin"));
+    const delivery = quoteSchema.shape.delivery.parse(params.get("method") ?? undefined);
+    await limit(request, "delivery", 120);
+    return response(await checkDelivery(pin, delivery));
   } catch (error) { return failure(error); }
 }
 export async function POST(request: Request, context: Context) {

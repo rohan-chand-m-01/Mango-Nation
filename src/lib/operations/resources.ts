@@ -5,6 +5,7 @@ export type Resource = {
 const productFields=["name","slug","variety_id","category_id","origin","region","flavor","description","sweetness","tanginess","fiber","texture","uses","season_months","featured","storage","ripening","status"];
 export const resources:Record<string,Resource>={
  orders:{label:"Orders",columns:["id","email","status","total_paise","payment_method","shipping_address","created_at"],search:"email",filter:"status",statuses:["awaiting_payment","confirmed","packed","shipped","delivered","cancelled","expired","payment_review"]},
+ delivery_coverage:{label:"Delivery PIN codes",columns:["id","pin","delivery","min_days","max_days"],search:"pin",filter:"delivery",statuses:["standard","express"],edit:["pin","delivery","min_days","max_days"],create:true,remove:true},
  refunds:{label:"Refunds",columns:["provider_refund_id","order_id","amount_paise","status","created_at"],primary:"provider_refund_id",search:"provider_refund_id",filter:"status",statuses:["pending","processed","failed"]},
  profiles:{label:"Customers",columns:["id","name","email","phone","created_at"],search:"email",edit:["name","phone"]},
  products:{label:"Products",columns:["id",...productFields],search:"name",filter:"status",statuses:["draft","pending","published","rejected"],edit:productFields,create:true,remove:true},

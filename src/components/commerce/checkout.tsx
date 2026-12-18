@@ -1,16 +1,16 @@
 "use client";
 
-import { useState } from "react";
-import { useForm, type FieldError } from "react-hook-form";
+import { useEffect, useState } from "react";
+import { useForm, useWatch, type FieldError } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, CreditCard, LockKeyhole, Truck } from "lucide-react";
-import { addressSchema, states } from "@/lib/commerce/validation";
+import { addressSchema, pinSchema, states } from "@/lib/commerce/validation";
 import { useBag } from "@/lib/commerce/bag";
 import { useQuote, commercePost } from "@/lib/commerce/client";
-import { money, type Delivery, type Address, type Method } from "@/lib/commerce/types";
+import { money, type Delivery, type DeliveryAvailability, type Address, type Method } from "@/lib/commerce/types";
 import { BagEmpty, Breakdown } from "./cart";
 import type { z } from "zod";
 
@@ -54,16 +54,39 @@ export function CheckoutContent({ initialEmail = "" }: { initialEmail?: string }
   const [decline, setDecline] = useState(false), [refresh, setRefresh] = useState(0);
   const [error, setError] = useState(""), [busy, setBusy] = useState(false), [pendingId, setPendingId] = useState("");
   const { quote, error: quoteError } = useQuote(delivery, refresh);
-  const { register, handleSubmit, formState: { errors } } = useForm<ShippingAddress>({
-    resolver: zodResolver(addressSchema), defaultValues: { email: initialEmail, locality: "" },
+  const { control, register, handleSubmit, formState: { errors } } = useForm<ShippingAddress>({
+    resolver: zodResolver(addressSchema), defaultValues: { email: initialEmail, locality: "", pin: "" },
   });
+  const pin = useWatch({ control, name: "pin" });
+  const validPin = pinSchema.safeParse(pin).success;
+  const [pinCheckAttempt, setPinCheckAttempt] = useState(0);
+  const [pinCheck, setPinCheck] = useState<{ key: string; result?: DeliveryAvailability }>();
+  const checkKey = pin + ":" + delivery + ":" + pinCheckAttempt;
+  const activeCheck = pinCheck?.key === checkKey ? pinCheck : undefined;
+  const coverage = activeCheck?.result;
+  useEffect(() => {
+    if (!validPin) return;
+    const controller = new AbortController();
+    const timeout = window.setTimeout(async () => {
+      try {
+        const query = new URLSearchParams({ pin, method: delivery });
+        const response = await fetch("/api/commerce/delivery?" + query, { signal: controller.signal });
+        if (!response.ok) throw new Error("Delivery check failed");
+        const result: DeliveryAvailability = await response.json();
+        if (!controller.signal.aborted) setPinCheck({ key: checkKey, result });
+      } catch {
+        if (!controller.signal.aborted) setPinCheck({ key: checkKey });
+      }
+    }, 250);
+    return () => { clearTimeout(timeout); controller.abort(); };
+  }, [validPin, pin, delivery, checkKey]);
   const finish = (id: string) => {
     sessionStorage.removeItem("mn-checkout-attempt");
     useBag.getState().clearCart();
     router.replace("/order/" + id);
   };
   async function place(address: Address) {
-    if (!quote || busy) return;
+    if (!quote || busy || !coverage?.available) return;
     setBusy(true); setError(""); setPendingId("");
     const method: Method = quote.mode === "sandbox" ? "sandbox" : choice === "cod" ? "cod" : "razorpay";
     const input = { lines: items.map(({ variantId, quantity }) => ({ variantId, quantity })), coupon, delivery, method, address, expectedTotal: quote.totalPaise };
@@ -100,7 +123,7 @@ export function CheckoutContent({ initialEmail = "" }: { initialEmail?: string }
     return <div className={options.wide ? "mn-field mn-field-wide" : "mn-field"}>
       <label htmlFor={"shipping-" + name}>{label}</label>
       <input {...register(name)} id={"shipping-" + name} autoComplete={autoComplete} type={options.type || "text"} inputMode={options.inputMode}
-        maxLength={options.maxLength} aria-invalid={!!issue} aria-describedby={issue ? "error-" + name : undefined} required={name !== "locality"}/>
+        maxLength={options.maxLength} aria-invalid={!!issue} aria-describedby={issue ? "error-" + name : name === "pin" ? "delivery-feedback" : undefined} required={name !== "locality"}/>
       {issue && <span id={"error-" + name} className="mn-form-error">{issue.message}</span>}
     </div>;
   };
@@ -123,6 +146,13 @@ export function CheckoutContent({ initialEmail = "" }: { initialEmail?: string }
             {errors.state && <span id="error-state" className="mn-form-error">{errors.state.message}</span>}</div>
           {field("pin","PIN code","postal-code",{inputMode:"numeric",maxLength:6})}
           <div className="mn-field"><label htmlFor="shipping-country">Country</label><input id="shipping-country" value="India" readOnly autoComplete="country-name"/></div>
+          <div className="mn-field mn-field-wide">
+            <p id="delivery-feedback" role="status" className={activeCheck && !coverage?.available ? "mn-form-error" : "mn-muted"}>
+              {!validPin ? "Enter your PIN code to check delivery." : coverage?.message ??
+                (activeCheck ? "Delivery could not be checked." : "Checking delivery…")}
+            </p>
+            {activeCheck && !coverage && <button className="mn-text-link" type="button" onClick={() => setPinCheckAttempt(attempt => attempt + 1)}>Check delivery again</button>}
+          </div>
         </div></section>
         <fieldset><legend>Delivery method</legend>
           <label className="mn-option"><input type="radio" name="delivery" checked={delivery==="standard"} onChange={() => setDelivery("standard")}/><Truck size={18}/> Standard delivery</label>
@@ -146,7 +176,7 @@ export function CheckoutContent({ initialEmail = "" }: { initialEmail?: string }
         </li>)}</ul>
         {quote ? <Breakdown quote={quote}/> : <p role="status" className={quoteError ? "mn-form-error" : "mn-muted"}>{quoteError || "Checking your order…"}</p>}
         {quoteError && <Link className="mn-text-link" href="/cart">Review your bag</Link>}
-        <button type="submit" disabled={!quote || busy} className="mn-primary mn-wide">{busy ? "Processing…" : quote?.mode === "sandbox" ? "Place test order" : choice==="cod" ? "Place order" : "Pay " + (quote ? money(quote.totalPaise) : "") } <ArrowRight size={17}/></button>
+        <button type="submit" disabled={!quote || busy || !coverage?.available} className="mn-primary mn-wide">{busy ? "Processing…" : quote?.mode === "sandbox" ? "Place test order" : choice==="cod" ? "Place order" : "Pay " + (quote ? money(quote.totalPaise) : "") } <ArrowRight size={17}/></button>
         {error && <p className="mn-form-error" role="alert">{error}</p>}
         {pendingId && <Link className="mn-text-link" href={"/order/" + pendingId}>View order status</Link>}
         {quote?.mode === "razorpay" && choice === "prepaid" && <p className="mn-payment-note"><LockKeyhole size={13}/> Payments secured by Razorpay</p>}

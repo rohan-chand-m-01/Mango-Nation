@@ -12,6 +12,21 @@ export interface CartItem extends CartItemInput { quantity: number }
 export interface LineRequest { variantId: string; quantity: number }
 export type Delivery = "standard" | "express";
 export type Method = "sandbox" | "razorpay" | "cod";
+export interface DeliveryWindow {
+  minDays: number;
+  maxDays: number;
+}
+export interface DeliveryAvailability {
+  available: boolean;
+  message: string;
+}
+export interface ShipmentEvent {
+  id: string;
+  status: string;
+  created_at: string;
+  carrier: string | null;
+  tracking_number: string | null;
+}
 export interface DeliverySettings {
   standardPaise: number;
   expressPaise: number;
@@ -47,7 +62,17 @@ export interface Receipt {
   total_paise: number;
   shipping_paise: number;
   discount_paise: number;
+  delivery_min_days?: number | null;
+  delivery_max_days?: number | null;
+  shipments?: ShipmentEvent[];
   order_items: { product_name: string; weight: string; quantity: number; unit_price_paise: number }[];
+}
+
+export function deliveryWindowText({ minDays, maxDays }: DeliveryWindow) {
+  if (minDays === maxDays) {
+    return minDays === 0 ? "same day" : minDays === 1 ? "1 day" : minDays + " days";
+  }
+  return minDays + "–" + maxDays + " days";
 }
 export const money = (paise: number) => new Intl.NumberFormat("en-IN", {
   style: "currency", currency: "INR", maximumFractionDigits: paise % 100 === 0 ? 0 : 2,

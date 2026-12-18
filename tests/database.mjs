@@ -80,7 +80,20 @@ try {
  ]
  const reserve=()=>db.query(`select public.reserve_commerce_order(
   $1,$2,$3,null,$4,$5,'standard','razorpay','',76000) as order_id`,reservationArgs)
+ await assert.rejects(reserve(),/pin_unavailable/)
+ await db.exec("set role anon")
+ await assert.rejects(db.query('select * from public.delivery_coverage'),/permission denied/)
+ await db.exec('reset role; set role authenticated')
+ await db.query("select set_config('request.jwt.claim.sub',$1,false)",[ids[1]])
+ assert.equal((await db.query('select * from public.delivery_coverage')).rows.length,0)
+ await assert.rejects(db.query("insert into public.delivery_coverage(pin,delivery,min_days,max_days) values('600001','standard',2,4)"),/row-level security/)
+ await db.query("select set_config('request.jwt.claim.sub',$1,false)",[adminId])
+ await assert.rejects(db.query("insert into public.delivery_coverage(pin,delivery,min_days,max_days) values('600001','standard',4,2)"),/delivery_coverage_window/)
+ await db.query("insert into public.delivery_coverage(pin,delivery,min_days,max_days) values('600001','standard',2,4)")
+ await db.exec('reset role')
  const {rows:[reservation]}=await reserve()
+ const windowFor=async id=>(await db.query('select delivery_min_days,delivery_max_days from public.orders where id=$1',[id])).rows[0]
+ assert.deepEqual(await windowFor(reservation.order_id),{delivery_min_days:2,delivery_max_days:4})
  await db.query("update public.orders set provider_order_id='order_test' where id=$1",[reservation.order_id])
  const event=(id,type,payment,amount,refund=null,status=null)=>db.query(
   "select public.apply_razorpay_webhook($1,$2,'order_test',$3,$4,$5,$6) as applied",
@@ -105,4 +118,35 @@ try {
  assert.equal(await orderStatus(),'cancelled')
  assert.equal((await db.query("select status from public.payments where provider_payment_id='pay_paid'")).rows[0].status,'refunded')
  console.log('Decline, retry, webhook deduplication and out-of-order refund handling passed.')
+
+ const {rows:[shipmentOrder]}=await db.query(`select public.reserve_commerce_order(
+   '00000000-0000-4000-8000-000000000011','shipping key','fingerprint',$1,$2,$3,'standard','razorpay','',76000) as id`,
+ [ids[1],reservationArgs[3],reservationArgs[4]])
+ await db.query("update public.delivery_coverage set max_days=5 where pin='600001'")
+ assert.deepEqual(await windowFor(shipmentOrder.id),{delivery_min_days:2,delivery_max_days:4})
+ await db.query("update public.orders set provider_order_id='order_shipment' where id=$1",[shipmentOrder.id])
+ await db.exec('set role authenticated')
+ const mark=(status,carrier='',tracking='')=>db.query('select public.update_fulfilment($1,$2,$3,$4)',[shipmentOrder.id,status,carrier,tracking])
+ await assert.rejects(mark('packed'),/Unsupported transition/)
+ await db.exec("reset role; select public.capture_commerce_payment('order_shipment','pay_shipment',76000); set role authenticated")
+ await mark('packed')
+ await assert.rejects(mark('shipped','Courier','  '),/tracking_required/)
+ await mark('shipped','Courier','TEST-0001')
+ await assert.rejects(mark('shipped','Courier','TEST-0001'),/Unsupported transition/)
+ await mark('delivered')
+ await db.query("select set_config('request.jwt.claim.sub',$1,false)",[ids[1]])
+ const timeline=()=>db.query("select status, carrier, tracking_number from public.shipments where order_id=$1 order by created_at",[shipmentOrder.id])
+ assert.deepEqual((await timeline()).rows,[
+  {status:'packed',carrier:null,tracking_number:null},
+  {status:'shipped',carrier:'Courier',tracking_number:'TEST-0001'},
+  {status:'delivered',carrier:null,tracking_number:null},
+ ])
+ await db.exec('reset role')
+ const outsiderId='00000000-0000-4000-8000-000000000004'
+ await db.query("insert into auth.users(id,email) values($1,'outsider@example.com')",[outsiderId])
+ await db.exec('set role authenticated')
+ await db.query("select set_config('request.jwt.claim.sub',$1,false)",[outsiderId])
+ assert.equal((await timeline()).rows.length,0)
+ await assert.rejects(mark('delivered'),/Forbidden/)
+ console.log('Exact PIN enforcement, delivery window snapshot, and role-scoped shipment tracking passed.')
 } catch(e){console.error(e.message);process.exitCode=1} finally{await db.close()}

@@ -4,8 +4,8 @@ import { cookies } from "next/headers";
 import { z } from "zod";
 import { isAdminOnly } from "@/lib/operations/access";
 import { getIdentity } from "@/lib/operations/auth";
-import { canDeliver, CheckoutError } from "./pricing";
-import { mode, quoteCart, requireDb } from "./server";
+import { CheckoutError } from "./pricing";
+import { checkDelivery, mode, quoteCart, requireDb } from "./server";
 import { createDemo, demoReceipt, existingDemo, fingerprint, keyHash } from "./sandbox";
 import type { Receipt } from "./types";
 import type { OrderRequest } from "./validation";
@@ -66,7 +66,7 @@ async function reserve(input: OrderRequest, userId: string | null) {
     const messages: Record<string, string> = {
       checkout_changed: "This checkout has changed. Refresh your order summary.",
       cod_unavailable: "Cash on delivery is unavailable.", express_unavailable: "Express delivery is unavailable.",
-      pin_unavailable: "We do not deliver to that PIN code.", stock_changed: "Stock has changed. Please review your bag.",
+      pin_unavailable: "This delivery option is unavailable for this PIN code.", stock_changed: "Stock has changed. Please review your bag.",
       coupon_unavailable: "This discount code is no longer available.", total_changed: "Prices have changed. Please review your order summary.",
     };
     throw new CheckoutError(messages[error.message] || "The order could not be reserved. Please retry.", messages[error.message] ? 409 : 503);
@@ -88,7 +88,8 @@ export async function startOrder(input: OrderRequest) {
     let order = existingDemo(input, userId);
     if (!order) {
       const { quote, catalogStock } = await quoteCart(input);
-      if (!canDeliver(input.address.pin, quote.settings)) throw new CheckoutError("We do not deliver to that PIN code.");
+      const delivery = await checkDelivery(input.address.pin, input.delivery, quote.settings);
+      if (!delivery.available) throw new CheckoutError(delivery.message);
       if (quote.totalPaise !== input.expectedTotal) throw new CheckoutError("Prices changed. Please refresh the summary.", 409);
       order = createDemo(input, userId, quote, catalogStock);
     }
@@ -161,8 +162,8 @@ export async function receiptForViewer(id: string): Promise<Receipt | null> {
   const key = (await cookies()).get("mn-order-" + id)?.value || "";
   if (!key && !userId) return null;
   if (mode() === "sandbox") return demoReceipt(id, key, userId);
-  const { data, error } = await requireDb().from("orders").select("id,user_id,access_hash,created_at,status,payment_method,total_paise,shipping_paise,discount_paise,order_items(product_name,weight,quantity,unit_price_paise)").eq("id", id).maybeSingle();
+  const viewer = [userId && "user_id.eq." + userId, key && "access_hash.eq." + keyHash(key)].filter(Boolean);
+  const { data, error } = await requireDb().from("orders").select("id,created_at,status,payment_method,total_paise,shipping_paise,discount_paise,delivery_min_days,delivery_max_days,order_items(product_name,weight,quantity,unit_price_paise),shipments(id,status,created_at,carrier,tracking_number)").eq("id", id).or(viewer.join(",")).maybeSingle();
   if (error) throw new CheckoutError("Order details are temporarily unavailable.", 503);
-  if (!data || (data.access_hash !== keyHash(key) && !(userId && userId === data.user_id))) return null;
-  return { id: data.id, created_at: data.created_at, status: data.status, payment_method: data.payment_method, total_paise: data.total_paise, shipping_paise: data.shipping_paise, discount_paise: data.discount_paise, order_items: data.order_items };
+  return data;
 }

@@ -92,6 +92,7 @@ Create a Supabase project, configure the environment variables, and apply migrat
 6. `supabase/migrations/20261218032830_add_variant_regular_price.sql`
 7. `supabase/migrations/20261218055855_preserve_account_roles.sql`
 8. `supabase/migrations/20261218060925_reconcile_razorpay_webhooks.sql`
+9. `supabase/migrations/20261218062816_pin_serviceability_and_tracking.sql`
 
 Load `supabase/seed/catalog.sql` for the demonstration catalogue. For staging email sign-in, set the Supabase Auth Site URL to `https://mango-nation-staging.vercel.app`, enable the Email provider, and configure custom SMTP. Then put `{{ .Token }}` in the Magic Link or OTP email template so the login form receives a numeric code. The staging Free-plan project uses the default link template until a custom sender is configured. Assign administrator access through a trusted database operator after the designated account verifies its email. Review and approve seller applications before publishing submitted listings. [Supabase email OTP](https://supabase.com/docs/guides/auth/auth-email-passwordless) · [Email template requirements](https://supabase.com/docs/guides/auth/auth-email-templates) · [Custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp)
 
@@ -111,7 +112,11 @@ Set `COMMERCE_MODE=razorpay` once staging Supabase is configured. Subscribe the 
 
 Initiate refunds in the Razorpay Dashboard and review their reconciled state in **Admin → Refunds**. A full processed refund cancels an order in the confirmed or packed stage. Review inventory separately before releasing returned or packed stock for sale. [Razorpay refund events](https://razorpay.com/docs/webhooks/refunds)
 
-Before accepting real orders, set up delivery fees and PIN coverage, confirm harvest and inventory details with growers, and publish accurate merchant policies, support details and customer consent language. COD remains disabled until enabled in store settings.
+In **Admin → Delivery PIN codes**, enter each courier-approved destination PIN and delivery method with its minimum and maximum days from order placement. Include packing time in that window. Checkout checks the selected PIN and method, displays the window and delivery fee, and stores the window on the order. Hosted checkout blocks new orders whenever the PIN and method have no matching entry. Set shipping charges and optional express delivery under **Admin → Store settings**.
+
+Under **Admin → Orders**, mark a confirmed order packed, then shipped with the carrier name and tracking number, then delivered. Customers can see these updates on their private order receipt or in account history. Staff enter updates manually until a courier integration is connected.
+
+Before accepting real orders, confirm that the courier accepts fresh mangoes from the registered pickup location, load its approved coverage, and verify shipping fees and delivery windows for the packed products. Confirm harvest and inventory details with growers and publish approved merchant policies, support details and customer consent language. COD remains disabled until enabled in store settings.
 
 ## Quality checks
 
