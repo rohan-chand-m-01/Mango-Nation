@@ -1,7 +1,7 @@
 import type { CartItem, Delivery, DeliverySettings } from "./types";
 
 export const defaultDelivery: DeliverySettings = {
-  indiaWideEstimates: false, pickupPin: "",
+  indiaWideEstimates: false, pickupPin: "", pickupPins: [],
   standardPaise: 8000, expressPaise: 15000, freeAbovePaise: 150000,
   codEnabled: false, expressEnabled: false, pinPrefixes: [],
 };

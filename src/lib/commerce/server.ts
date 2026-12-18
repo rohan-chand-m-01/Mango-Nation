@@ -24,6 +24,7 @@ export function requireDb() {
 const paise = z.number().int().nonnegative().max(10000000);
 const settingsSchema = z.object({
   indiaWideEstimates: z.boolean(), pickupPin: z.union([z.literal(""), z.string().regex(/^[1-9]\d{5}$/)]),
+  pickupPins: z.array(z.string().regex(/^[1-9][0-9]{5}$/)).max(20),
   standardPaise: paise, expressPaise: paise, freeAbovePaise: paise,
   expressEnabled: z.boolean(), codEnabled: z.boolean(),
   pinPrefixes: z.array(z.string().regex(/^[1-9]\d{0,5}$/)).max(5000),
