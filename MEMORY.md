@@ -86,6 +86,10 @@ Commit `40e206e` reached READY on Vercel. The staging delivery endpoint returned
 
 The staging migration `multiple_pickup_estimates` now uses both confirmed pickup PINs. SQL checks for destination 140001 returned 5–7 days from 600067, 4–5 days from 601201, and a combined estimate of 4–5 days. Staff still choose the actual dispatch location. Typecheck, lint, the delivery settings test and production build passed.
 
+**Customer welcome and sign-in refresh on 18 December 2026.** The customer-facing welcome shown when opening the admin workspace now offers profile, address and shopping links. The account page highlights these actions when a name or saved address is missing. Sign-in has a responsive orchard image panel, clearer instructions and more spacing. Existing admin and seller access decisions remain unchanged.
+
+Typecheck, lint and the production build passed. A local Edge preview confirmed the desktop layout and no horizontal overflow at 390 px. Local authentication was unconfigured, so the signed-in welcome and OTP submission were not tested in that preview.
+
 ## Delivery sequence and acceptance criteria
 
 1. **Baseline and environments.** Make a clean install reproducible and run typecheck, lint, unit tests, SQL checks, browser smoke tests and a production build. Establish a Vercel staging environment with isolated Supabase data, email and Storage settings, test integrations and redacted logs. Track migrations in Git and verify a fresh migration plus an upgrade from `001`–`004`. Configure production separately with dedicated secrets and restrict staging access and indexing. [Supabase production checklist](https://supabase.com/docs/guides/deployment/going-into-prod)
