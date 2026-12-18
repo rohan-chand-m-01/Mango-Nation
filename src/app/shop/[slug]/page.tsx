@@ -6,7 +6,8 @@ import { getProductReviews } from '@/lib/operations/settings';
 import { ProductDetail } from '@/components/catalog/ProductDetail';
 
 type Params = {params: Promise<{slug:string}>};
-export const dynamic = 'force-dynamic';
+export const revalidate = 30;
+export async function generateStaticParams() { return []; }
 export async function generateMetadata({params}: Params): Promise<Metadata> {
   const product = await getProduct((await params).slug);
   if (!product) return { title:'Mango not found', robots:{index:false} };

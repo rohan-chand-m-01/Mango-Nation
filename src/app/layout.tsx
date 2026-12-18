@@ -5,7 +5,7 @@ import { CartDrawer } from '@/components/commerce/cart'
 import { getSiteSettings } from '@/lib/operations/settings'
 import { siteUrl,jsonLd } from '@/lib/site'
 import './globals.css'
-export const dynamic='force-dynamic'
+export const revalidate=30
 export const metadata:Metadata={
   metadataBase:siteUrl, title:{default:'Mango Nation — A Nation United by Mangoes',template:'%s | Mango Nation'},
   description:"Discover India’s mango varieties, explore their orchard origins and choose your next box of mangoes.",
