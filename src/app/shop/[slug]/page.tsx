@@ -1,7 +1,8 @@
 import {siteUrl} from '@/lib/site';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { getProduct, getProducts, getReviews } from '@/lib/catalog/data';
+import { getProduct, getProducts } from '@/lib/catalog/data';
+import { getProductReviews } from '@/lib/operations/settings';
 import { ProductDetail } from '@/components/catalog/ProductDetail';
 
 type Params = {params: Promise<{slug:string}>};
@@ -17,7 +18,7 @@ export default async function ProductPage({params}: Params) {
   const {slug}=await params;
   const [product,all]=await Promise.all([getProduct(slug),getProducts()]);
   if (!product) notFound();
-  const reviews=await getReviews(product.id);
+  const reviews=await getProductReviews(product.id);
   const site = siteUrl.href.replace(/\/$/,'');
   const url = site+'/shop/'+product.slug;
   const image = product.images.map((src) => new URL(src,site).href);

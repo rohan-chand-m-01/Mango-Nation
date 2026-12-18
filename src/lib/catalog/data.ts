@@ -3,15 +3,7 @@ import { cache } from 'react';
 import { unstable_cache } from 'next/cache';
 import { createClient } from '@supabase/supabase-js';
 import { developmentProducts } from './seed';
-import type { Fiber, IntendedUse, Product, ProductReview, Texture } from './types';
-
-function catalogClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url && !key) return null;
-  if (!url || !key) throw new Error('Complete the public Supabase URL and key configuration.');
-  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
-}
+import type { Fiber, IntendedUse, Product, Texture } from './types';
 
 interface CatalogRow {
   id: string; slug: string; name: string; origin: string; region: string; flavor: string;
@@ -83,12 +75,3 @@ export const getProducts = cache(async (): Promise<Product[]> => {
 export const getProduct = cache(async (slug: string): Promise<Product | undefined> => {
   return (await getProducts()).find((p) => p.slug === slug);
 });
-
-export async function getReviews(productId: string): Promise<ProductReview[]> {
-  const db = catalogClient();
-  if (!db) return [];
-  const { data, error } = await db.from('reviews').select('id,rating,body,created_at')
-    .eq('product_id', productId).eq('approved',true).order('created_at',{ascending:false}).limit(12);
-  if (error) throw new Error('The product reviews could not be loaded.');
-  return data ?? [];
-}
