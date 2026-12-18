@@ -1,0 +1,38 @@
+// Run against a disposable PGlite installation. Supabase supplies these roles and schemas in production.
+import {createRequire} from 'node:module'
+import {readdirSync,readFileSync} from 'node:fs'
+import assert from 'node:assert/strict'
+const require=createRequire(import.meta.url)
+const lib=process.env.PGLITE_DIST
+if(!lib)throw Error('Set PGLITE_DIST to the dist directory of a PGlite installation.')
+const {PGlite}=require(lib+'/index.cjs')
+const {pgcrypto}=require(lib+'/contrib/pgcrypto.cjs')
+const db=new PGlite({extensions:{pgcrypto}})
+try {
+ await db.exec(`create role anon; create role authenticated; create role service_role bypassrls; create schema auth; create schema storage;
+ create table storage.buckets(id text primary key,name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
+ create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,raw_user_meta_data jsonb default '{}');
+ create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+ grant usage on schema auth to authenticated,anon,service_role;`)
+ for(const file of readdirSync('supabase/migrations').sort()){
+  await db.exec(readFileSync('supabase/migrations/'+file,'utf8'))
+  console.log('Applied '+file)
+ }
+ await db.exec(readFileSync('supabase/seed/catalog.sql','utf8'))
+ assert.equal((await db.query('select count(*)::int as count from products')).rows[0].count,8)
+ const ids=['00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002']
+ for(const id of ids){
+  const email=id+'@example.com'
+  await db.query('insert into auth.users(id,email,email_confirmed_at) values($1,$2,now())',[id,email])
+  await db.query("insert into seller_applications(id,user_id,name,email,phone,location,varieties,capacity,season) values($1,$1,'Farm',$2,'9000000000','India','Kesar','50 kg','May')",[id,email])
+  await db.query("insert into sellers(id,user_id,application_id,name,location) values($1,$1,$1,'Farm','India')",[id])
+  await db.query("insert into roles values($1,'seller') on conflict do nothing",[id])
+ }
+ await db.exec("grant select on all tables in schema public to authenticated; set role authenticated")
+ await db.query("select set_config('request.jwt.claim.sub',$1,false)",[ids[0]])
+ assert.deepEqual((await db.query('select user_id from sellers')).rows,[{user_id:ids[0]}])
+ assert.deepEqual((await db.query('select id from profiles')).rows,[{id:ids[0]}])
+ assert.equal((await db.query('select is_admin() as admin')).rows[0].admin,false)
+ await assert.rejects(db.query('select operations_overview()'))
+ console.log('Development seed, seller isolation and administrator restriction passed.')
+} catch(e){console.error(e.message);process.exitCode=1} finally{await db.close()}

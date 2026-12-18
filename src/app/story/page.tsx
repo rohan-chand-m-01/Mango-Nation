@@ -1,0 +1,5 @@
+import Image from 'next/image'
+import Link from 'next/link'
+import {getSiteSettings} from '@/lib/operations/settings'
+export const metadata={title:'Our story',alternates:{canonical:'/story'}}
+export default async function Story(){const s=await getSiteSettings();return <main><div className="shell story-head"><p className="eyebrow">Our story</p><h1>A Nation United<br/>by <em>Mangoes.</em></h1><p>Ask two mango lovers for their favourite variety and you might get two very different answers. Mango Nation is a place for both of them.</p></div><Image className="story-wide" src="/images/orchard.webp" width={1774} height={887} alt="A grower holding a mango beneath its tree"/><article className="reading story-reading"><h2>From orchard to doorstep</h2><p>Each variety has a home, a harvest window and a flavour of its own. Explore them side by side, find a box for your table or introduce us to your orchard.</p><ol>{s.journey.map(step=><li key={step}>{step}</li>)}</ol><Link className="text-link" href="/shop">Explore the varieties</Link></article></main>}
