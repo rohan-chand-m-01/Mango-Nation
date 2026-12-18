@@ -18,7 +18,9 @@ The app still needs carrier-backed serviceability and tracking, catalog-level sa
 
 **Phase 1 local baseline verified on 18 December 2026.** Repaired the Ajv dependency entries and preserved Tailwind's bundled WASM dependencies in `package-lock.json`. The 23 direct dependency versions are unchanged. Plain `npm ci` passed on Windows with Node.js 24.11.1 and npm 11.6.2, and the npm audit printed zero vulnerabilities. A Linux x64/glibc install dry run also passed.
 
-Typecheck, lint, all 10 automated tests and the production build passed after the clean install. The local SQL test applied migrations `001`–`004` and the seed in PGlite 0.6.3, then verified seller isolation and admin restrictions. The Edge smoke test passed at six viewport widths and verified cart persistence, checkout validation, simulated payment decline and a successful sandbox receipt. CI and hosted staging verification remain pending.
+Typecheck, lint, all 10 automated tests and the production build passed after the clean install. The local SQL test applied migrations `001`–`004` and the seed in PGlite 0.6.3, then verified seller isolation and admin restrictions. The Edge smoke test passed at six viewport widths and verified cart persistence, checkout validation, simulated payment decline and a successful sandbox receipt. Automated CI remains pending.
+
+**Hosted storefront restored on 18 December 2026.** Vercel built commit `6cb57ec` successfully, then returned HTTP 500 at runtime because its linked Mango-Nation Supabase project had no application tables. Applied migrations `001`–`004` in order and loaded the development catalog in the empty staging database. Anonymous reads returned eight published products and two public settings rows. RLS was active for anonymous access to orders and payments, with no policies granting anonymous access to either table. The live home, catalog, product, checkout and sitemap returned HTTP 200. The sandbox delivery and quote endpoints also returned HTTP 200. Hosted sign-in, Storage uploads and Razorpay Test Mode payment and webhook delivery remain pending. [Mango Nation staging](https://mango-nation-staging.vercel.app)
 
 ## Delivery sequence and acceptance criteria
 
@@ -34,8 +36,8 @@ Typecheck, lint, all 10 automated tests and the production build passed after th
 
 | Input | Needed for |
 | --- | --- |
-| Client-selected Supabase and Vercel staging projects | Both plugins responded on 18 December 2026. The Supabase account returned no Mango Nation project, and the connected Vercel team returned no project matching Mango Nation or the delivery repository. Confirm the intended projects before hosted setup. |
 | Razorpay Test Mode key ID, API key secret and webhook signing secret | Payment verification on the Vercel staging HTTPS URL. Use separate Live Mode credentials after merchant activation and website verification at launch. Store secrets in the corresponding Vercel environment. |
+| Isolated production Supabase and Vercel configuration | Final launch with approved catalog data and dedicated live credentials. The linked Vercel and Supabase projects currently serve staging with demo data. |
 | Carrier or aggregator account, pickup PIN, packing and dispatch limits, shipping fees, coverage and delivery windows | Accurate shipping quotes and fulfilment. Confirm supported PINs before accepting payment. |
 | Approved inventory, pack sizes, regular and sale prices, photographs, tax and invoice requirements, support details and policies | Accurate listings, receipts and customer commitments. Keep COD disabled unless approved. |
 | Exact `.in` domain and DNS access | Defer to the final production release and SEO phase. Use the Vercel staging URL for integration work. |
